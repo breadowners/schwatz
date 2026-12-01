@@ -1,6 +1,7 @@
 """Luxembourgish tutor with local audio and optional OpenCode text replies; vault is read-only."""
 import asyncio
 import io
+import logging
 import os
 from pathlib import Path
 import platform
@@ -8,9 +9,11 @@ import re
 import threading
 import time
 from urllib.parse import urlparse
+from typing import Literal
 import wave
 from contextlib import asynccontextmanager
 from collections import OrderedDict
+from datetime import datetime, timezone
 
 import httpx
 import byok
@@ -20,6 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.requests import ClientDisconnect
 
 from content import SCENARIOS, VAULT, public_scenarios, scenario_context, scenario_source, vocabulary
 from pronunciation import PronunciationEngine
@@ -278,8 +282,7 @@ def reference_audio(item_id: int):
         raise HTTPException(404, "Unknown vocabulary item.")
     if "audio" not in items[item_id]:
         text = items[item_id]["text"]
-        target = "Ech soen: " + text.rstrip(".!?") + "." if len(text.split()) <= 3 else text
-        return Response(speech.speak(target, slow=True), media_type="audio/wav")
+        return Response(speech.speak(text, slow=True), media_type="audio/wav")
     target = (VAULT / items[item_id]["audio"]).resolve()
     materials = (VAULT / "A2.1/Materials/First test vocabulary").resolve()
     if not target.is_relative_to(materials) or not target.is_file():
@@ -309,10 +312,16 @@ async def read_audio(request: Request):
     if media_type not in {"audio/webm", "audio/mp4", "audio/wav", "audio/ogg", "audio/mpeg", "video/webm"}:
         raise HTTPException(415, "Please send a microphone recording.")
     data = bytearray()
-    async for chunk in request.stream():
-        data.extend(chunk)
-        if len(data) > MAX_AUDIO_BYTES:
-            raise HTTPException(413, "Recording too large. Keep each turn under one minute.")
+    try:
+        async for chunk in request.stream():
+            data.extend(chunk)
+            if len(data) > MAX_AUDIO_BYTES:
+                raise HTTPException(413, "Recording too large. Keep each turn under one minute.")
+    except ClientDisconnect:
+        logging.getLogger('uvicorn.error').warning(
+            'Recording upload interrupted at %s: endpoint=%s bytes_received=%d',
+            datetime.now(timezone.utc).isoformat(timespec='seconds'), request.url.path, len(data))
+        raise HTTPException(408, "The recording upload was interrupted. Retry your recording.") from None
     if not data:
         raise HTTPException(400, "The recording was empty. Try again.")
     return bytes(data)
@@ -371,16 +380,17 @@ def personal_key(request: Request):
         raise HTTPException(400, "Use HTTPS before entering a provider key.")
     key = request.headers.get("x-provider-key", "")
     if not 20 <= len(key) <= 512 or not all(33 <= ord(c) <= 126 for c in key):
-        raise HTTPException(401, "Connect your own OpenRouter API key in Settings.")
+        raise HTTPException(401, "Connect your own provider API key in Settings.")
     return key
 
 class ConnectRequest(BaseModel):
     free_only: bool = True
+    provider: Literal["openrouter", "deepseek"] = "openrouter"
 
 
 @app.post("/api/listening/translate")
 async def translate_listening_passage(body: ListeningTranslation, request: Request):
-    own_key = body.model.startswith(byok.PREFIX)
+    own_key = byok.is_personal(body.model)
     key = personal_key(request) if own_key else None
     if PUBLIC_MODE and not own_key:
         raise HTTPException(401, "Connect your own provider key in Settings.")
@@ -423,16 +433,18 @@ async def translate_listening_passage(body: ListeningTranslation, request: Reque
 async def connect_personal_key(body: ConnectRequest, request: Request):
     key = personal_key(request)
     try:
-        return {"models": await byok.connect(key, body.free_only)}
+        return {"models": await byok.connect(key, body.free_only, body.provider)}
     except httpx.HTTPError:
-        raise HTTPException(502, "OpenRouter is unavailable. Your key was not saved.")
+        raise HTTPException(502, "Your selected provider is unavailable. Your key was not saved.")
     except (KeyError, ValueError, TypeError):
-        raise HTTPException(502, "OpenRouter returned an unreadable model list. Your key was not saved.")
+        raise HTTPException(502, "Your selected provider returned an unreadable model list. Your key was not saved.")
 
 @app.post("/api/warm")
 async def warm_model(body: WarmRequest, request: Request):
-    if body.model.startswith(byok.PREFIX):
+    if byok.is_personal(body.model):
         personal_key(request)
+        if body.model.startswith(byok.DEEPSEEK_PREFIX) and request.headers.get("x-free-only", "true") != "false":
+            raise HTTPException(409, "Enable paid DeepSeek usage and reconnect in Settings.")
         return {"ready": True, "model": body.model}
     if PUBLIC_MODE:
         raise HTTPException(401, "Connect your own provider key in Settings.")
@@ -454,24 +466,32 @@ async def warm_model(body: WarmRequest, request: Request):
         raise HTTPException(503, "The conversation model couldn't warm up. Please retry your turn.")
 
 class TutorReply(BaseModel):
-    reply: str = Field(min_length=1, max_length=800)
-    translation: str = Field(max_length=1000)
     feedback: str = Field(max_length=1000)
     better_sentence: str = Field(max_length=500)
+    reply: str = Field(min_length=1, max_length=800)
+    translation: str = Field(max_length=1000)
 
 def tutor_prompt(scenario, review=False):
     metadata = scenario_source(scenario)
     # Keep the selected evidence intact; URLs and Markdown emphasis add no language examples.
     lesson = re.sub(r"\[([^\]]+)\]\([^\s)]+\)", r"\1", scenario_context(scenario)).replace("**", "")
-    return f"""A2.1 Luxembourgish speaking partner. Return JSON only: reply, translation, feedback, better_sentence.
+    return f"""{scenario['level']} Luxembourgish language tutor and speaking partner. Return JSON only, in this order: feedback, better_sentence, reply, translation.
+Your FIRST task is to check and correct the learner's last sentence. Your SECOND task is to continue the conversation.
+Do not let the role-play distract you from a conjugation or word-order error. A comprehensible sentence can still need a correction.
+For example, first-person singular uses 'Ech wëll', not 'Ech wëllen', and 'Ech hunn', not 'Ech huet'.
+Keep correct learner language intact; do not rewrite valid sentences just to make them more formal.
 {scenario['role']}
 Task: {scenario['mission']}
+Speaking skill: {scenario.get('skill', 'interaction')}. Match vocabulary and grammar to {scenario['level']}.
+For A1, use familiar words and short present-tense questions. For A2/A2.1, invite connected simple sentences, descriptions and reasons.
+For interviews, give the learner room to develop their answer; ask a relevant follow-up rather than switching topics abruptly.
+This is preparation for oral communication, not an official exam or a prediction of exam questions. Do not assign an exam score.
 {'Review: hide model answers and hints until an attempt. Ask one question, then wait.' if review else 'Keep the conversation moving; respond to the stage the learner chooses.'}
 reply: Luxembourgish ONLY, NEVER German. ONE short natural sentence, at most 20 words and one question.
 translation: English translation of reply only.
-Check ONLY the LAST learner message against the lesson, especially conjugation and separated verb particles.
+Check the LAST learner message for Luxembourgish grammar, word choice and word order, even if it goes beyond the lesson. Use the lesson as reference, not as a limit on corrections. Pay particular attention to conjugation, the n-rule and separated verb particles.
 If valid: feedback="" and better_sentence="". No praise, extra grammar tips or comments about absent forms.
-If a clear wording error: feedback is ONE brief English sentence quoting the actual error;
+For a clear wording error, ALWAYS return both feedback and better_sentence before continuing the conversation. feedback is ONE brief English sentence quoting the actual error and explaining the fix;
 better_sentence is ONE corrected Luxembourgish sentence preserving the learner’s meaning and facts.
 Do not add facts, preferences, destinations or times. If recognition is unclear, ask for clarification.
 You receive a transcript, NOT audio. Never give a pronunciation score or judge sounds, accent or pronunciation.
@@ -486,7 +506,7 @@ async def turn(body: TurnRequest, request: Request):
         raise HTTPException(404, "Unknown conversation.")
     if body.messages[-1].role != "user":
         raise HTTPException(400, "Please speak or type your reply first.")
-    own_key = body.model.startswith(byok.PREFIX)
+    own_key = byok.is_personal(body.model)
     key = personal_key(request) if own_key else None
     if PUBLIC_MODE and not own_key:
         raise HTTPException(401, "Connect your own provider key in Settings.")

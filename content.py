@@ -97,6 +97,59 @@ SCENARIOS = {
     },
 }
 
+# Explicit levels survive public mode, where private lesson labels are removed.
+for _scenario in SCENARIOS.values():
+    _scenario["level"] = "A2.1"
+    _scenario["levels"] = ["A2.1", "A2"]
+    _scenario["skill"] = "interaction"
+
+
+def _speaking_topic(key, title, level, mission, opening, translation, role, skill="interview", picture=None):
+    SCENARIOS[key] = {
+        "title": title, "icon": "chat", "level": level,
+        "levels": [level] if level == "A1" else ["A2.1", "A2"],
+        "skill": skill, "lesson": "Built-in speaking practice", "description": mission,
+        "mission": mission, "opening": opening, "translation": translation,
+        "role": role, "source": "built-in-speaking-practice.md", "section": title,
+        "sections": [], "hint": "Answer in your own words. You can invent personal details.",
+        **({"picture": picture} if picture else {}),
+    }
+
+
+_speaking_topic("introductions-a1", "Meeting someone", "A1",
+    "Introduce yourself and say where you live. You can invent details.",
+    "Moien! Wéi heeschs du?", "Hello! What is your name?",
+    "Be a friendly new acquaintance. Ask about name, home and languages, one simple question at a time. Use du.")
+_speaking_topic("day-a1", "Your daily routine", "A1",
+    "Talk about when you get up, eat and go to work or class.",
+    "Wéini stees du op?", "When do you get up?",
+    "Ask about a simple daily routine using present tense and times. Use du and one short question at a time.")
+_speaking_topic("hobbies-a1", "What you enjoy", "A1",
+    "Name things you like doing and say when you do them.",
+    "Wat méchs du gär?", "What do you like doing?",
+    "Ask about familiar hobbies and likes with gär and net gär. Use du and simple present-tense questions.")
+_speaking_topic("food-a1", "Food and drinks", "A1",
+    "Talk about what you like to eat and drink.",
+    "Wat ëss du gär?", "What do you like to eat?",
+    "Ask about favourite food, drinks and breakfast. Use du and short present-tense questions.")
+_speaking_topic("family-interview", "Family and friends", "A2",
+    "Talk about family or friends: describe someone, what you do together and why you enjoy it. Invent details if you prefer.",
+    "Wat méchs du gär mat denger Famill?", "What do you enjoy doing with your family?",
+    "Conduct a supportive A2 oral interview about family and friends. Invite descriptions, routines, preferences and simple reasons. Use du.")
+_speaking_topic("work-interview", "Work and study", "A2",
+    "Describe a typical work or study day, your journey and what you like about it.",
+    "Wéi gesäit en normalen Dag bei dir aus?", "What does a normal day look like for you?",
+    "Conduct a supportive A2 oral interview about work or study. Accept fictional details, unemployment or retirement. Ask about routines, travel and simple reasons. Use du.")
+_speaking_topic("leisure-interview", "Free time", "A2",
+    "Talk about your hobbies, how often you do them and a recent weekend.",
+    "Wat méchs du an denger Fräizäit?", "What do you do in your free time?",
+    "Conduct a supportive A2 oral interview about leisure. Ask about frequency, preferences, simple reasons and a recent activity. Use du.")
+_speaking_topic("park-description", "Describe a scene", "A2",
+    "Describe the illustration: the place, people, objects and what is happening. Then relate it to your own experience.",
+    "Wat gesäis du op dësem Bild?", "What do you see in this picture?",
+    "Support A2 visual description practice. The provided illustration shows a park: two people walking a dog, a person sitting on a bench, a bicycle, trees, sun and clouds. Let the learner describe it freely before asking a short follow-up. Do not supply the description before an attempt. Use du.",
+    skill="description", picture="/practice-park.svg")
+
 def section_text(text, heading):
     lines = text.splitlines()
     start = next((i for i, line in enumerate(lines) if re.sub(r"^#+\s*", "", line) == heading), None)

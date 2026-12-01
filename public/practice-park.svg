@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 320" role="img" aria-label="Illustration of a park with people, a dog, a bench and a bicycle">
+<rect width="720" height="320" fill="#e1f0ed"/><circle cx="605" cy="52" r="26" fill="#eac46f"/><g fill="#fff"><ellipse cx="176" cy="58" rx="46" ry="14"/><ellipse cx="209" cy="51" rx="30" ry="20"/></g><path d="M0 190Q160 155 330 191T720 180V320H0" fill="#adc9a1"/><path d="M0 275Q350 205 720 274" fill="none" stroke="#e7d8ba" stroke-width="65"/>
+<g stroke="#846647" stroke-width="12"><path d="M80 210V85M650 205V105"/></g><g fill="#6c9874"><circle cx="80" cy="102" r="52"/><circle cx="650" cy="116" r="47"/></g>
+<g stroke="#825d42" stroke-width="10" fill="none"><path d="M425 177h128m-128 20h128m-118 0v39m106-39v39"/></g>
+<g stroke="#424e60" stroke-width="12" stroke-linecap="round" fill="none"><path d="m482 170 9 28 28 5 12 32"/><path d="m255 198-12 46m12-46 21 46m-20-81-2 37m0-29-23 27m23-27 27 19"/><path d="m333 199-8 45m8-45 21 45m-23-81 2 37m-1-26-25 20m25-20 25 19"/></g>
+<g fill="#d3a17e"><circle cx="480" cy="143" r="16"/><circle cx="255" cy="143" r="16"/><circle cx="331" cy="143" r="16"/></g><path d="M244 164h23v38h-23" fill="#bc735b"/><path d="M321 164h22v38h-22" fill="#658aa0"/><path d="m469 163 22-2 6 29h-22" fill="#b6965f"/>
+<path d="m355 194 31 44" stroke="#6c5548" stroke-width="2"/><g fill="#9a704c"><ellipse cx="395" cy="242" rx="21" ry="10"/><circle cx="415" cy="232" r="9"/><path d="m377 240-12-11 5 16m14 2v15h6v-15m11 0v15h6v-17m9-18 5-7 1 12"/></g>
+<g fill="none" stroke="#53666b" stroke-width="4"><circle cx="115" cy="263" r="23"/><circle cx="183" cy="263" r="23"/><path d="m115 263 22-36 24 36h-46m22-36 46 36-15-48h-12m-28 0h20"/></g></svg>

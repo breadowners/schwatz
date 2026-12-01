@@ -44,7 +44,8 @@ def test_lexicon_skips_mfa_probabilities_preserves_variants_and_rejects_unknowns
     assert reference[1][1][0][0] == "g"
     assert lexicon.reference("unlistedword")[0] is None
     assert lexicon.reference("Brout 12")[0] is None
-    assert lexicon.reference(" ".join(["Brout"] * 11))[0] is None
+    assert lexicon.reference(" ".join(["Brout"] * 11))[0] is not None
+    assert lexicon.reference(" ".join(["Brout"] * 41))[0] is None
 
 def test_decoder_collapses_repeats_but_keeps_blank_separated_phones():
     class Tokenizer:
@@ -71,5 +72,5 @@ def test_quiet_and_overlong_audio_cannot_generate_corrections(tmp_path):
     result = engine.assess(wav(1), "Brout")
     assert result["pronunciation_assessed"] is False
     assert "quiet" in result["summary"]
-    with pytest.raises(HTTPException) as exc: engine.assess(wav(21), "Brout")
+    with pytest.raises(HTTPException) as exc: engine.assess(wav(61), "Brout")
     assert exc.value.status_code == 413

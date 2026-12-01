@@ -12,10 +12,9 @@ MODEL_ID = "deepseek-v4.1-flash-free"
 MODEL = "opencode/" + MODEL_ID
 GLM_MODEL_ID = "glm-5.3-flash-free"
 GLM_MODEL = "opencode/" + GLM_MODEL_ID
-PREFERRED_MODEL = GLM_MODEL
+PREFERRED_MODEL = MODEL
 FREE_MODELS = {
     MODEL: "DeepSeek V4.1 Flash",
-    GLM_MODEL: "GLM 5.3 Flash",
 }
 
 

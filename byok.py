@@ -1,4 +1,4 @@
-"""Request-scoped OpenRouter credentials; no shared key, storage or paid fallback."""
+"""Request-scoped provider credentials; no shared key, storage or paid fallback."""
 from decimal import Decimal, InvalidOperation
 import json
 
@@ -7,6 +7,12 @@ from fastapi import HTTPException
 
 PREFIX = "byok/openrouter/"
 BASE_URL = "https://openrouter.ai/api/v1"
+DEEPSEEK_PREFIX = "byok/deepseek/"
+DEEPSEEK_URL = "https://api.deepseek.com"
+
+
+def is_personal(model):
+    return model.startswith((PREFIX, DEEPSEEK_PREFIX))
 
 
 def is_free(model):
@@ -18,9 +24,9 @@ def is_free(model):
         return False
 
 
-def check_response(response):
+def check_response(response, provider="OpenRouter"):
     if response.status_code in (401, 403):
-        raise HTTPException(401, "OpenRouter rejected this key or its access policy. Check your provider account.")
+        raise HTTPException(401, f"{provider} rejected this key or its access policy. Check your provider account.")
     if response.status_code == 402:
         raise HTTPException(402, "Your provider account or key has reached its credit limit. No other model was used.")
     if response.status_code == 429:
@@ -42,7 +48,16 @@ def new_client(key):
                             timeout=90, trust_env=False, follow_redirects=False)
 
 
-async def connect(key, free_only=True):
+async def connect(key, free_only=True, provider="openrouter"):
+    if provider == "deepseek":
+        if free_only:
+            raise HTTPException(409, "Direct DeepSeek API usage is paid. Enable paid usage before connecting.")
+        async with deepseek_client(key) as client:
+            models = await deepseek_catalog(client)
+        return [{"id": DEEPSEEK_PREFIX + m["id"], "name": m.get("name", m["id"]) + " · DeepSeek direct", "free": False}
+                for m in models]
+    if provider != "openrouter":
+        raise HTTPException(400, "Choose a supported provider in Settings.")
     async with new_client(key) as client:
         response = await client.get("key")
         check_response(response)
@@ -52,6 +67,8 @@ async def connect(key, free_only=True):
 
 
 async def generate(key, model, free_only, instructions, messages, schema):
+    if model.startswith(DEEPSEEK_PREFIX):
+        return await deepseek_generate(key, model, free_only, instructions, messages, schema)
     if not model.startswith(PREFIX):
         raise HTTPException(400, "Choose an OpenRouter model from your connection.")
     selected = model.removeprefix(PREFIX)
@@ -83,3 +100,54 @@ async def generate(key, model, free_only, instructions, messages, schema):
         elif text.startswith("```\n") and text.endswith("```"):
             text = text[4:-3].strip()
         return text
+
+
+def deepseek_client(key):
+    # Fixed official endpoint; never accept arbitrary URLs or follow redirects
+    # with credentials. Each request gets only its visitor's key.
+    return httpx.AsyncClient(base_url=DEEPSEEK_URL + "/", headers={"Authorization": "Bearer " + key},
+                            timeout=90, trust_env=False, follow_redirects=False)
+
+
+async def deepseek_catalog(client):
+    response = await client.get("models")
+    check_response(response, "DeepSeek")
+    models = response.json()["data"]
+    if not isinstance(models, list):
+        raise ValueError("Invalid model catalog")
+    return sorted([model for model in models if isinstance(model, dict) and isinstance(model.get("id"), str)
+            and model["id"].startswith("deepseek-")
+            and model.get("output_modalities", ["text"]) == ["text"]],
+            key=lambda model: (model["id"] != "deepseek-flash", model["id"]))
+
+
+async def deepseek_generate(key, model, free_only, instructions, messages, schema):
+    if free_only:
+        raise HTTPException(409, "Direct DeepSeek API usage is paid. Enable paid usage and reconnect in Settings.")
+    selected = model.removeprefix(DEEPSEEK_PREFIX)
+    async with deepseek_client(key) as client:
+        models = await deepseek_catalog(client)
+        if not any(item["id"] == selected for item in models):
+            raise HTTPException(409, "This DeepSeek model is unavailable. Reconnect to refresh the list.")
+        # JSON mode and non-thinking mode are documented by the direct API.
+        # The application validates the resulting JSON against its own schema.
+        prompt = instructions + "\nReturn JSON only. Schema:\n" + json.dumps(schema)
+        response = await client.post("chat/completions", json={
+            "model": selected, "messages": [{"role": "system", "content": prompt}] + messages,
+            "stream": False, "max_tokens": 800, "response_format": {"type": "json_object"},
+            "thinking": {"type": "disabled"},
+        })
+        check_response(response, "DeepSeek")
+        result = response.json()
+        if "error" in result:
+            raise HTTPException(502, "DeepSeek could not finish this reply. No fallback was used.")
+        try:
+            text = result["choices"][0]["message"]["content"]
+            finished = result["choices"][0].get("finish_reason")
+        except (KeyError, IndexError, TypeError):
+            raise HTTPException(502, "DeepSeek returned an unreadable reply.")
+        if finished and finished != "stop":
+            raise HTTPException(502, "DeepSeek could not complete this reply. No other model was used.")
+        if not isinstance(text, str) or not text.strip():
+            raise HTTPException(502, "DeepSeek returned an empty reply. Please retry.")
+        return text.strip()

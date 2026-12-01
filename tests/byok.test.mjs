@@ -60,3 +60,47 @@ test('provider credentials are attached only to personal-key turn and warm reque
   assert.equal(calls[1].options.headers['X-Provider-Key'],fakeKey);
   for(const call of calls.slice(2)) assert.equal(call.options.headers,undefined);
 });
+
+test('direct DeepSeek connection requires paid opt-in, sends its provider and clears the key on disconnect',async()=>{
+  const h=harness(); h.$('provider-select').value='deepseek';
+  h.$('allow-deepseek-paid').checked=false; h.$('provider-key').value=fakeKey;
+  await h.context.connectOwnKey();
+  assert.equal(h.calls.length,0); assert.equal(h.state.byokKey,'');
+  assert.match(h.$('key-status').textContent,/paid API/);
+  h.$('allow-deepseek-paid').checked=true; h.$('provider-key').value=fakeKey;
+  await h.context.connectOwnKey();
+  assert.deepEqual(JSON.parse(h.calls[0].options.body),{free_only:false,provider:'deepseek'});
+  assert.equal(h.state.byokProvider,'deepseek'); assert.equal(h.state.byokFreeOnly,false);
+  assert.equal(h.$('provider-select').disabled,true); assert.equal(h.$('provider-key').value,'');
+  h.context.disconnectOwnKey();
+  assert.equal(h.state.byokKey,''); assert.equal(h.$('allow-deepseek-paid').checked,false);
+  assert.equal(h.$('provider-select').disabled,false);
+});
+
+test('a direct DeepSeek key never attaches to an OpenRouter model or audio endpoints',async()=>{
+  const calls=[];
+  const context=vm.createContext({state:{byokKey:fakeKey,byokFreeOnly:false,byokProvider:'deepseek'},fetch:async(path,options)=>{
+    calls.push({path,options});return {ok:true};
+  }});
+  vm.runInContext(apiSource,context);
+  for (const [path,model] of [['/api/turn','byok/deepseek/deepseek-flash'],['/api/listening/translate','byok/deepseek/deepseek-flash'],
+    ['/api/turn',ownModel],['/api/pronunciation','byok/deepseek/deepseek-flash']]) {
+    await context.api(path,{body:JSON.stringify({model})});
+  }
+  for(const call of calls.slice(0,2)) {
+    assert.equal(call.options.headers['X-Provider-Key'],fakeKey);
+    assert.equal(call.options.headers['X-Free-Only'],'false');
+  }
+  for(const call of calls.slice(2)) assert.equal(call.options.headers,undefined);
+});
+
+test('paid OpenRouter connections choose the tutor model instead of the first catalog entry',async()=>{
+  const h=harness(); h.$('provider-select').value='openrouter';
+  h.$('free-models-only').checked=false; h.$('provider-key').value=fakeKey;
+  const recommended='byok/openrouter/google/gemini-3.1-flash-lite';
+  h.context.api=async()=>({json:async()=>({models:[{id:'byok/openrouter/other'},{id:recommended}]})});
+  await h.context.connectOwnKey();
+  assert.equal(vm.runInContext('savedModel',h.context),recommended);
+  assert.equal(h.state.byokFreeOnly,false);
+  assert.equal(h.state.byokKey,fakeKey);
+});

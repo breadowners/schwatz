@@ -18,7 +18,7 @@ def free_model(model_id=MODEL_ID):
 
 def test_only_exact_active_free_model_is_accepted():
     assert is_free_model(free_model())
-    assert is_free_model(free_model(GLM_MODEL_ID))
+    assert not is_free_model(free_model(GLM_MODEL_ID))
     for changes in ({"id": "deepseek-v4.1-flash"}, {"id": "glm-5.3-flash"},
                     {"providerID": "other"}, {"enabled": False}, {"status": "deprecated"},
                     {"cost": []}, {"cost": [{"input": 0, "output": 1}]},
@@ -27,7 +27,7 @@ def test_only_exact_active_free_model_is_accepted():
 
 
 @pytest.mark.parametrize("failed", [False, True])
-@pytest.mark.parametrize("model", [MODEL, GLM_MODEL])
+@pytest.mark.parametrize("model", [MODEL])
 def test_transient_generation_uses_free_model_and_removes_its_empty_context_on_close(failed, model):
     calls = []
     def handler(request):
@@ -64,7 +64,7 @@ def test_transient_generation_uses_free_model_and_removes_its_empty_context_on_c
     assert "Moien!" in calls[2][2]["prompt"]
 
 
-@pytest.mark.parametrize("catalog", [[], [free_model()], [free_model("glm-5.3-flash")],
+@pytest.mark.parametrize("catalog", [[], [free_model(GLM_MODEL_ID)], [free_model("glm-5.3-flash")],
                                      [{**free_model(GLM_MODEL_ID), "cost": [{"input": 1, "output": 0}]}]])
 def test_missing_selected_free_offer_prevents_generation_without_falling_back(catalog):
     calls = []
@@ -77,7 +77,7 @@ def test_missing_selected_free_offer_prevents_generation_without_falling_back(ca
         async with httpx.AsyncClient(base_url="http://127.0.0.1:9999", transport=httpx.MockTransport(handler)) as client:
             runtime.client = client
             with pytest.raises(RuntimeError):
-                await runtime.generate("Tutor", [], {}, GLM_MODEL)
+                await runtime.generate("Tutor", [], {}, MODEL)
     asyncio.run(run())
     assert calls == ["/api/model"]
 
@@ -85,7 +85,7 @@ def test_missing_selected_free_offer_prevents_generation_without_falling_back(ca
 def test_catalog_offers_each_validated_model_independently():
     runtime = OpenCodeRuntime()
     runtime.update_catalog({"data": [free_model(GLM_MODEL_ID), free_model("deepseek-v4.1-flash")]})
-    assert list(runtime.available_models) == [GLM_MODEL]
+    assert list(runtime.available_models) == []
     runtime.update_catalog({"data": [free_model()]})
     assert list(runtime.available_models) == [MODEL]
 

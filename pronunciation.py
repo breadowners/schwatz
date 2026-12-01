@@ -74,8 +74,8 @@ class Lexicon:
 
     def reference(self, text):
         words = re.findall(r"[^\W\d_]+(?:['’\-][^\W\d_]+)*", unicodedata.normalize("NFC", text).lower())
-        if not words or len(words) > 10 or re.search(r"\d", text):
-            return None, "Use a short phrase of up to ten words without digits."
+        if not words or len(words) > 40 or re.search(r"\d", text):
+            return None, "Use a phrase of up to forty words without digits."
         missing = [word for word in words if word.replace("’", "'") not in self.entries]
         if missing:
             return None, "No dictionary pronunciation for: " + ", ".join(missing) + ". Try a shorter phrase."
@@ -208,8 +208,8 @@ class PronunciationEngine:
             samples = decode_audio(io.BytesIO(data), sampling_rate=16000)
         except Exception:
             raise HTTPException(400, "Could not read this recording. Please record again.")
-        if len(samples) > 16000 * 20:
-            raise HTTPException(413, "For pronunciation, record a short phrase under twenty seconds.")
+        if len(samples) > 16000 * 60:
+            raise HTTPException(413, "For pronunciation, record a short phrase under sixty seconds.")
         if len(samples) < 4800:
             raise HTTPException(400, "Please record at least a short word.")
         if not np.isfinite(samples).all() or np.sqrt(np.mean(samples ** 2)) < .003:

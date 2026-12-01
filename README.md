@@ -61,15 +61,14 @@ npm run dev
 ```
 
 Open **http://localhost:8765**. In **Settings → Conversation model**, choose
-**GLM 5.3 Flash · Free · OpenCode** or **DeepSeek V4.1 Flash · Free · OpenCode**
+**DeepSeek V4.1 Flash · Free · OpenCode**
 for online replies, or `qwen3.8:27b`
-for local replies. GLM is the default for quicker replies. On the first refresh
-after this update, the previous DeepSeek default moves to GLM; subsequent explicit
-model choices and existing local/personal-key choices are preserved. Click **Start conversation**, listen, then speak your reply. When the model proposes
+for local replies. DeepSeek is the default; the retired GLM free offer is removed.
+Existing local and personal model choices are preserved. Click **Let’s talk**, listen, then speak your reply. On a phone, practice stays within one screen; longer text has page buttons. Tap **Finish** to open the full scrollable conversation and save it. When the model proposes
 a corrected sentence or the separate audio model finds a possible sound mismatch,
 the app pauses the conversation and **reads the correction aloud slowly**.
-The large **Continue conversation** button resumes the held reply. Repeating is
-optional: use the smaller **Record & check** microphone to get visible feedback
+The **Continue** button resumes the held reply. Repeating is
+optional: use the **Try the correction** microphone to get visible feedback
 on a new attempt. For wording corrections, this shows the recognised sentence,
 whether its transcript matches the example, and a separate experimental sound
 check. A different transcript is a cue to compare, not a pronunciation or grammar
@@ -82,24 +81,33 @@ require pressing Replay or Listen once. The app keeps the last generated clip
 ready to play directly on that tap and reuses the same speech player for later
 replies. Sound checks remain experimental; examples use Piper.
 
-The **Sounds** tab works without Qwen/Ollama: listen to the example, say the displayed **Say** phrase into
+The **Sounds** tab works without Qwen/Ollama: listen to the example, say the displayed word or phrase into
 the microphone, and pause or tap again. Sound feedback compares the recording
 with dictionary variants, gives up to two possible sound differences and practice
 tips, reads the displayed example when a possible difference is detected, and can
 replay the approximate part of your recording. Each tip also offers the target
 word aloud and word practice. **Compare the sounds
 (IPA)** shows the evidence. You can enter your own short phrase or analyse a
-short audio file. Short words use “Ech soen…” (“I say…”) to give the phonetic
-model more context; the prefix is generated practice, not a teacher quotation.
+short audio file. Examples and sound corrections use the word or phrase directly,
+without adding “Ech soen…” (“I say…”).
 
 Recorded conversation turns also get separate sound feedback using the
 recognised text as the assumed target. If the recognition is wrong, turn on
 **Check my transcript first** and fix the target before sending. Typed replies
 get wording feedback only, with spoken sentence corrections. Allow microphone access when your browser asks.
 
-The interface uses a single column with Speak, Sounds and Listening tabs. Topic
-selection is one dropdown; settings, lesson sources, IPA evidence and file input
-are tucked away. There is no decorative hero, sidebar or motivational copy.
+The interface uses a single column with Speak, Sounds and Listening tabs. Speaking practice needs only a level selection (A1, A2.1 or A2 for Sproochentest speaking).
+The app remembers it and chooses a topic each day, prioritising less practised
+skills and topics. Completing a session with at least one learner reply records
+practice locally; Next practice chooses another topic. Refreshing preserves the
+current daily choice. A1 uses starter interviews; A2.1/A2 include everyday
+interaction, oral interviews and an illustrated scene description. These are
+generated preparation exercises, not official exam questions or scores. The
+Sproochentest speaking format is described by [INLL](https://www.inll.lu/en/sproochentest-en/).
+Settings, lesson sources, IPA evidence and file input
+are tucked away.
+
+There is no decorative hero, sidebar or motivational copy.
 
 Settings include slower speech, English translations, checking the transcript
 before sending, automatic end-of-turn detection, and continued conversation
@@ -162,7 +170,8 @@ appear before the reply and remains available if the conversation request fails.
 
 ## Bring your own API key
 
-Settings → Use your own API key supports an individual **OpenRouter** key.
+Settings → Use your own API key supports individual **OpenRouter** and direct
+**DeepSeek** keys. OpenRouter remains the default provider.
 The app verifies the key with the provider, loads its current model catalog,
 and defaults to **Free models only**. Disabling this filter before connecting
 allows models billed to that person's own provider account. Set a spending cap
@@ -189,6 +198,33 @@ OpenCode's [hosted-service terms](https://opencode.ai/legal/terms-of-service)
 restrict use to internal use and exclude use for third parties' benefit;
 permission for a shared public free-token backend must not be assumed. The
 existing OpenCode runtime remains a personal/local feature.
+
+### Direct DeepSeek for travel
+
+In **Settings → Use your own API key → Provider**, choose **DeepSeek direct**.
+Create a separate API key at [DeepSeek](https://platform.deepseek.com/api_keys),
+enable **Allow paid DeepSeek API usage**, paste the key and connect. The model
+list comes from the provider's current catalog; `deepseek-flash` is preferred
+when present. This is billed to that DeepSeek API account, independently of
+free OpenCode access or a chat-app subscription. Connecting fetches the catalog
+without generating a reply. The app does not enforce a provider spending cap.
+
+This route calls the official `https://api.deepseek.com` API directly from the
+Mac, bypassing OpenCode and OpenRouter. Keys remain in tab memory and are cleared
+on disconnect, refresh or navigation. The Mac receives the key only for each
+request. Conversation text and selected lesson context go to DeepSeek; speech
+recordings stay on the Mac. The same connection supports passage translation.
+There is no automatic switch between providers or accounts. Key, credit, rate
+limit, empty output and unavailable-model errors are reported without fallback.
+The [official API guide](https://api-docs.deepseek.com/) and
+[JSON output guide](https://api-docs.deepseek.com/guides/json_mode/) describe
+this connection. Luxembourgish response quality still needs human review.
+
+A Chinese model provider does not establish phone access to the backend.
+The phone must still connect to this Mac over Tailscale. Current local Wi-Fi
+connectivity has been checked; connectivity from a Chinese network has not.
+Before leaving, test live practice with phone Wi-Fi off, using mobile data and
+Tailscale, and download the offline travel pack as a fallback.
 
 ## Public BYOK deployment mode
 
@@ -240,8 +276,8 @@ attempt available for retry or lets you choose Qwen in Settings.
 
 The reply path uses shorter instructions, removes link URLs and Markdown emphasis
 from model excerpts, and requests brief spoken replies. The full selected source
-remains available in Lesson source. GLM is the faster default based on local
-timing samples; both free models remain selectable. Upstream speed and availability
+remains available in Lesson source. DeepSeek remains available through its free
+OpenCode offer; GLM’s ended free offer is no longer selectable. Upstream speed and availability
 vary, and shorter output does not establish better Luxembourgish accuracy.
 
 Online mode sends your transcript, recent conversation, and the selected curated
@@ -351,10 +387,15 @@ Matching phones do not prove correctness; timing is approximate, and regional
 or connected-speech variants may be absent from the dictionary. Stress,
 intonation, overall accent and fine vowel quality are not graded. Very short
 isolated words were unreliable in synthetic checks; sentence context helped.
-Targets are limited to ten dictionary words and audio to twenty seconds.
+Targets support up to forty dictionary words and audio up to sixty seconds (the API target text limit is 300 characters).
 Unknown words, numbers, quiet audio and highly divergent sound sequences get
 explicit limitations rather than invented corrections. No LLM invents the
-phonetic evidence or assessment. Wording feedback still uses a transcript.
+phonetic evidence or assessment. Wording feedback still uses a transcript. Corrections show the recognised original, an explanation and the corrected example; uncertain or unavailable sound checks remain visible on the phone.
+
+For OpenRouter credit, open `/#openrouter`, enter your key in Settings and connect.
+This explicitly enables paid models and selects Gemini 3.1 Flash-Lite when available.
+The key stays in the tab’s memory and is cleared on refresh. The app cannot recover
+a key from an earlier session. Provider account limits still apply.
 
 The ZIPA model card labels the fine-tune MIT, while its upstream `ns` base weights
 are CC BY-NC-SA 4.0. Use is personal and noncommercial here; retain both notices
@@ -406,6 +447,36 @@ Results: `.cache/glm-effort-benchmark.json` and `.cache/online-low-validation.js
 
 ## Phone access
 
+### Travel and use in China
+
+Start the backend with `npm run phone` to allow this Mac's exact private
+Tailscale address. `npm run dev` only allows localhost; using the phone address
+with that command produces an **Invalid host header** error.
+
+Before travelling, open **Travel downloads** in the app (or `/travel.html`) on
+your phone while Tailscale and the Mac are connected. Choose 20 vocabulary
+examples or the full vocabulary, then **Download for travel**. This explicitly
+saves the selected study text, vocabulary audio, available INLL episodes, and
+existing study translations in that browser. All eight episodes currently total
+about 55 MB, plus vocabulary audio. A fresh installation needs
+`.venv/bin/python download_listening.py` first for episode audio.
+
+Wait for completion, then test reopening `/travel.html` and playing audio with
+airplane mode enabled. Use the same browser or installed home-screen app;
+downloads do not transfer between browser storage contexts. The browser may
+clear storage, so check it before departure. Downloads can be removed from the
+travel page. A failed or cancelled update preserves the last completed download.
+No microphone recordings, provider keys, or conversations are saved in this pack.
+
+Downloaded vocabulary playback, repetition aloud, listening and saved transcript
+study work without the Mac, Tailscale, or internet, including in China. Live
+conversations, sound analysis, quizzes and new translations still need the backend.
+The private remote connection has not been tested from a Chinese network; its
+availability there is not guaranteed. Keep the Mac awake and online for live
+phone practice. If you bring the Mac, `npm run dev` at `http://localhost:8765`
+with an installed local Ollama model avoids online conversation providers;
+download the required speech and conversation models before departure.
+
 The easiest setup is a home-screen web app with this Mac as the backend. Use
 [Tailscale Personal](https://tailscale.com/docs/reference/free-plans-discounts)
 (free for personal use) on both devices and
@@ -432,7 +503,7 @@ setup without starting anything with `npm run phone -- --check`, or supply the
 Mac's exact DNS name using `--hostname my-mac.tail123.ts.net`.
 
 No Tailscale installation, login, HTTPS enablement, or service sharing is done by
-the launcher. These steps have not been completed on this Mac. Do not use Funnel
+the launcher. Do not use Funnel
 or a public tunnel for this personal server. Only put your own devices/users in
 the tailnet, because they can access this app without another app password.
 The Mac and app must stay running; `caffeinate -i npm run phone` can prevent idle

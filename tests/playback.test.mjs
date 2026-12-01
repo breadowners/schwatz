@@ -29,9 +29,9 @@ function harness() {
 
 test('correction audio uses the target and slower voice even when ordinary replies are muted', async () => {
   const h = harness();
-  await h.context.playReply('Ech soen: Brout.', false, true);
+  await h.context.playReply('Brout', false, true);
   assert.equal(h.calls[0].path, '/api/speak');
-  assert.equal(h.calls[0].body.text, 'Ech soen: Brout.'); assert.equal(h.calls[0].body.slow, true);
+  assert.equal(h.calls[0].body.text, 'Brout'); assert.equal(h.calls[0].body.slow, true);
   assert.equal(h.audios.length, 1); assert.equal(h.state.busy, true);
   h.audios[0].onended(); assert.equal(h.state.busy, false);
   assert.equal(h.calls.includes('microphone'), true);
@@ -67,7 +67,7 @@ test('browser autoplay refusal points to Listen and leaves the correction availa
 
 test('sound correction can speak while the independent tutor request is pending', async () => {
   const h = harness(); h.state.pendingReply = true;
-  await h.context.playReply('Ech soen: Brout.', false, true);
+  await h.context.playReply('Brout', false, true);
   assert.equal(h.audios.length, 1);
   assert.equal(h.calls[0].path, '/api/speak');
   assert.equal(h.state.pendingReply, true);

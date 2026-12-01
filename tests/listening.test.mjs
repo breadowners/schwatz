@@ -9,7 +9,7 @@ const episode = {id:'one',title:'Official audio',publisher:'INLL',level:'A2',dur
   topics:['Restaurant'],transcript:[{text:'Moien!',translation:'Hello!'}],translation_note:'Study translation',
   questions:[{id:0,prompt:'What was ordered?',options:['Pizza','Soup']},{id:1,prompt:'What did they drink?',options:['Water','Coffee']}]};
 
-function harness() {
+function harness(episodes = [episode]) {
   const elements = new Map(), calls = [], errors = [];
   function node() {
     return {value:'',textContent:'',hidden:true,disabled:false,checked:false,currentTime:0,children:[],handlers:{},
@@ -22,10 +22,10 @@ function harness() {
   vm.runInContext(source,context);
   const api = async (path,options) => {
     calls.push({path,options});
-    if (path === '/api/listening') return {json:async()=>({episodes:[episode],books:[]})};
+    if (path === '/api/listening') return {json:async()=>({episodes,books:[]})};
     if (path.endsWith('/check')) return {json:async()=>({correct:true,answer:0,explanation:'The customer chose pizza.'})};
     if (path.endsWith('/translate')) return {json:async()=>({translation:'Hello!'})};
-    return {json:async()=>episode};
+    return {json:async()=>episodes.find(item => path === `/api/listening/${item.id}`) || episodes[0]};
   };
   const view = context.createListeningView({api,onError:message=>errors.push(message),getModel:()=> 'selected-free-model'});
   return {view,el,calls,errors,context};
@@ -47,12 +47,14 @@ test('listening reveals feedback only after a choice, then advances one question
   assert.equal(h.el('listening-feedback').textContent,'');
 });
 
-test('English stays hidden until requested, and speed and rewind affect the original audio',async()=>{
+test('English is visible immediately, can be hidden, and playback controls affect the original audio',async()=>{
   const h=harness(); await h.view.open();
   let row=h.el('listening-transcript-lines').children[0];
-  assert.equal(row.children[1].hidden,true);
-  h.el('listening-english').checked=true; h.el('listening-english').handlers.change();
-  row=h.el('listening-transcript-lines').children[0]; assert.equal(row.children[1].hidden,false);
+  assert.equal(row.children[1].hidden,false);
+  assert.equal(h.el('listening-extras').open,false);
+  assert.equal(h.el('listening-transcript-link').hidden,true);
+  h.el('listening-english').checked=false; h.el('listening-english').handlers.change();
+  row=h.el('listening-transcript-lines').children[0]; assert.equal(row.children[1].hidden,true);
   h.el('listening-speed').value='0.8';h.el('listening-speed').handlers.change();
   assert.equal(h.el('listening-audio').playbackRate,0.8);
   h.el('listening-audio').currentTime=5;h.el('listening-rewind').handlers.click();
@@ -75,4 +77,25 @@ test('a late catalog response cannot reopen listening after leaving the tab',asy
   const view=h.context.createListeningView({api:()=>new Promise(yes=>{resolve=yes;}),onError:()=>{},getModel:()=>''});
   const loading=view.open();view.close();resolve({json:async()=>({episodes:[episode],books:[]})});await loading;
   assert.equal(h.el('listening-content').hidden,true);
+});
+
+
+test('Next audio changes recording, resets English visibility and closes extras', async () => {
+  const second = {...episode, id:'two', title:'Second recording'};
+  const h=harness([episode,second]); await h.view.open();
+  h.el('listening-extras').open=true; h.el('listening-english').checked=false;
+  await h.el('listening-next-audio').handlers.click();
+  assert.equal(h.el('listening-audio').src,'/api/listening/two/audio');
+  assert.equal(h.el('listening-title').textContent,'Second recording');
+  assert.equal(h.el('listening-extras').open,false);
+  assert.equal(h.el('listening-transcript-lines').children[0].children[1].hidden,false);
+  await h.el('listening-next-audio').handlers.click();
+  assert.equal(h.el('listening-audio').src,'/api/listening/one/audio');
+});
+
+test('a missing translation is explicit and links to the transcript', async () => {
+  const h=harness([{...episode,transcript:[]}]); await h.view.open();
+  assert.match(h.el('listening-transcript-note').textContent,/isn’t available/);
+  assert.equal(h.el('listening-transcript-link').hidden,false);
+  assert.equal(h.el('listening-transcript-lines').children.length,0);
 });

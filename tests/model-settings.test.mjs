@@ -47,9 +47,9 @@ test('fresh selection follows the faster GLM default when startup finishes and d
   assert.equal(h.$('connection-text').textContent, 'Local');
 });
 
-test('the old default moves to GLM once while explicit new and personal choices survive', () => {
+test('retired GLM preferences return to the current server default while other choices survive', () => {
   for (const [saved, expected] of [
-    [{model: cloud}, glm],
+    [{model: glm}, ''],
     [{model: cloud, replySpeedVersion: 1}, cloud],
     [{model: 'qwen3:8b'}, 'qwen3:8b'],
     [{model: 'byok/openrouter/test:free'}, 'byok/openrouter/test:free'],

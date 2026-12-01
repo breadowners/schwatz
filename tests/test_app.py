@@ -1,10 +1,12 @@
 import io
+import asyncio
 import wave
 import sys
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from fastapi import HTTPException, Request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import server
@@ -59,6 +61,24 @@ def test_cross_origin_and_unknown_host_blocked(client):
     assert client.post("/api/speak", headers={"Sec-Fetch-Site": "cross-site"}, json={"text": "Moien"}).status_code == 403
 
 
+def test_interrupted_recording_upload_is_retriable_without_logging_audio(caplog):
+    messages = iter([
+        {"type": "http.request", "body": b"private-audio-payload", "more_body": True},
+        {"type": "http.disconnect"},
+    ])
+    async def receive():
+        return next(messages)
+    request = Request({"type": "http", "method": "POST", "scheme": "http", "server": ("localhost", 80),
+                       "path": "/api/transcribe", "query_string": b"", "headers": [(b"content-type", b"audio/webm")]}, receive)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(server.read_audio(request))
+    assert error.value.status_code == 408
+    assert "interrupted" in error.value.detail
+    assert "endpoint=/api/transcribe" in caplog.text
+    assert "bytes_received=21" in caplog.text
+    assert "private-audio-payload" not in caplog.text
+
+
 def test_new_lesson_audio_matches_the_displayed_practice_target(client, monkeypatch):
     monkeypatch.setattr(server, "vocabulary", lambda: [
         {"text": "spullen"}, {"text": "Ech spullen net gär."}])
@@ -66,7 +86,7 @@ def test_new_lesson_audio_matches_the_displayed_practice_target(client, monkeypa
     monkeypatch.setattr(server.speech, "speak", lambda text, **kwargs: spoken.append(text) or b"audio")
     for item_id in (0, 1):
         assert client.get(f"/api/reference-audio/{item_id}").status_code == 200
-    assert spoken == ["Ech soen: spullen.", "Ech spullen net gär."]
+    assert spoken == ["spullen", "Ech spullen net gär."]
 
 
 def test_listening_answers_require_an_attempt_and_audio_supports_seeking(client, tmp_path, monkeypatch):
@@ -163,13 +183,14 @@ def test_public_mode_hides_host_models_and_requires_a_personal_key(client, monke
                            "messages": [{"role": "user", "content": "Moien!"}]}).status_code == 401
     assert client.post("/api/byok/models", headers={"X-Provider-Key": "test-only-alpha-1234567890"}, json={}).status_code == 400
 
-def test_own_key_turn_uses_explicit_credentials_and_preserves_audio_boundary(client, monkeypatch):
+@pytest.mark.parametrize("model", ["byok/openrouter/test/free:free", "byok/deepseek/deepseek-flash"])
+def test_own_key_turn_uses_explicit_credentials_and_preserves_audio_boundary(client, monkeypatch, model):
     calls = []
     async def generate(key, model, free_only, instructions, messages, schema):
         calls.append((key, model, free_only))
         return '{"reply":"Moien!","translation":"Hello!","feedback":"","better_sentence":""}'
     monkeypatch.setattr(server.byok, "generate", generate)
-    body = {"model": server.byok.PREFIX + "test/free:free", "scenario": "restaurant",
+    body = {"model": model, "scenario": "restaurant",
             "messages": [{"role": "user", "content": "Moien!"}]}
     assert client.post("/api/turn", json=body).status_code == 401
     for key in ("test-only-alpha-1234567890", "test-only-beta-1234567890"):
@@ -179,6 +200,30 @@ def test_own_key_turn_uses_explicit_credentials_and_preserves_audio_boundary(cli
         assert key not in result.text
     assert [call[0] for call in calls] == ["test-only-alpha-1234567890", "test-only-beta-1234567890"]
     assert all(call[2] is True for call in calls)
+
+
+def test_direct_deepseek_connection_translation_and_warm_use_selected_provider(client, monkeypatch):
+    calls = []
+    key = "test-only-alpha-1234567890"
+    model = "byok/deepseek/deepseek-flash"
+    async def connect(key, free_only, provider):
+        calls.append((key, free_only, provider))
+        return [{"id": model, "name": "DeepSeek direct", "free": False}]
+    async def generate(key, model, free_only, instructions, messages, schema):
+        calls.append((key, free_only, model))
+        return '{"translation":"Hello!"}'
+    monkeypatch.setattr(server.byok, "connect", connect)
+    monkeypatch.setattr(server.byok, "generate", generate)
+    headers = {"X-Provider-Key": key, "X-Free-Only": "false"}
+    response = client.post("/api/byok/models", headers=headers, json={"provider": "deepseek", "free_only": False})
+    assert response.status_code == 200 and key not in response.text
+    assert calls == [(key, False, "deepseek")]
+    assert client.post("/api/byok/models", headers=headers, json={"provider": "https://arbitrary.example"}).status_code == 422
+    response = client.post("/api/listening/translate", headers=headers, json={"text": "Moien!", "model": model})
+    assert response.status_code == 200 and response.json()["translation"] == "Hello!"
+    assert calls[-1] == (key, False, model)
+    assert client.post("/api/warm", headers=headers, json={"model": model}).status_code == 200
+    assert client.post("/api/warm", headers={"X-Provider-Key": key}, json={"model": model}).status_code == 409
 
 def test_public_https_own_key_turn_uses_only_builtin_context(client, monkeypatch):
     import content
@@ -262,10 +307,10 @@ def test_online_status_and_warmup_do_not_send_content(client, monkeypatch):
 
 def test_unavailable_offer_is_not_listed_or_warmed(client, monkeypatch):
     monkeypatch.setattr(server.opencode, "ready", True)
-    monkeypatch.setattr(server.opencode, "available_models", {server.OPENCODE_MODEL: {}})
-    missing = next(m for m in server.FREE_MODELS if m != server.OPENCODE_MODEL)
+    monkeypatch.setattr(server.opencode, "available_models", {})
+    missing = server.OPENCODE_MODEL
     status = client.get("/api/status").json()
-    assert status["online_models"] == [server.OPENCODE_MODEL]
+    assert status["online_models"] == []
     assert missing not in status["models"]
     assert client.post("/api/warm", json={"model": missing}).status_code == 503
     assert client.post("/api/turn", json={"model": missing, "scenario": "restaurant",

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+const audioSource = fs.readFileSync(new URL('../public/audio-upload.js', import.meta.url), 'utf8');
+const { readAudioResult } = await import('data:text/javascript;base64,' + Buffer.from(audioSource).toString('base64'));
 const submitSource = source.slice(source.indexOf('async function submitTurn('), source.indexOf('function cleanupMicrophone('));
 const coachSource = source.slice(source.indexOf('function correctionsFor('), source.indexOf('async function submitTurn('));
 const deferred = () => {
@@ -21,7 +23,7 @@ function harness() {
   const state = { busy: false, generation: 0, messages: [], selected: 'restaurant', mode: 'conversation',
     recordingURL: 'blob:first-recording', soundURLs: [], pendingReply: false };
   const context = {
-    state, AbortController,
+    state, AbortController, readAudioResult,
     $: id => {
       if (!elements.has(id)) elements.set(id, { value: 'chosen-model', hidden: false, checked: id !== 'hands-free', textContent: '', scrollTop: 0, scrollHeight: 1, scrollIntoView() {} });
       return elements.get(id);
@@ -71,17 +73,17 @@ test('sound coaching begins before a slow tutor replies and cannot discard the p
   const h = harness(); const turn = h.submit('Ech soen Brout.', false, {});
   h.sounds.resolve(mismatch); await tick();
   assert.equal(h.state.awaitingTutor, true);
-  assert.equal(h.state.coach.target, 'Ech soen: Brout.');
-  assert.deepEqual(h.played, ['Ech soen: Brout.']);
+  assert.equal(h.state.coach.target, 'Brout');
+  assert.deepEqual(h.played, ['Brout']);
   await h.context.continueConversation();
-  assert.equal(h.state.coach.target, 'Ech soen: Brout.');
+  assert.equal(h.state.coach.target, 'Brout');
   assert.equal(h.state.messages.length, 1);
   h.answer(); await turn;
   assert.equal(h.state.awaitingTutor, false);
   assert.equal(h.state.heldReply.reply, reply.reply);
   assert.equal(h.played.length, 1);
   await h.context.continueConversation();
-  assert.deepEqual(h.played, ['Ech soen: Brout.', reply.reply]);
+  assert.deepEqual(h.played, ['Brout', reply.reply]);
 });
 
 test('a reply arriving during repetition preserves the recording and queues wording after sounds', async () => {
@@ -90,7 +92,7 @@ test('a reply arriving during repetition preserves the recording and queues word
   h.state.recording = true; h.state.busy = true;
   h.answer({...reply, better_sentence: 'Ech hätt gär Brout.'}); await turn;
   assert.equal(h.state.recording, true); assert.equal(h.state.busy, true);
-  assert.equal(h.state.coach.target, 'Ech soen: Brout.');
+  assert.equal(h.state.coach.target, 'Brout');
   assert.equal(h.state.correctionQueue[0].target, 'Ech hätt gär Brout.');
   assert.equal(h.played.length, 1);
 });
@@ -106,7 +108,7 @@ test('hands-free practice can finish before the tutor; its held reply resumes wh
   h.answer(); await turn;
   assert.equal(h.state.coach, null);
   assert.equal(h.state.messages.length, 2);
-  assert.deepEqual(h.played, ['Ech soen: Brout.', reply.reply]);
+  assert.deepEqual(h.played, ['Brout', reply.reply]);
 });
 
 test('reset aborts the tutor even when correction playback owns the current controller', async () => {
@@ -124,7 +126,7 @@ test('tutor failure preserves early sound practice and allows a later retry', as
   h.sounds.resolve(mismatch); await tick();
   h.tutor.reject(new Error('Tutor unavailable')); await turn;
   assert.equal(h.state.awaitingTutor, false);
-  assert.equal(h.state.coach.target, 'Ech soen: Brout.');
+  assert.equal(h.state.coach.target, 'Brout');
   assert.deepEqual(h.errors, ['Tutor unavailable']);
   await h.context.continueConversation();
   assert.equal(h.state.coach, null);
@@ -199,7 +201,7 @@ test('recorded sound tips play the target word and queue wording separately', as
   const h = harness(); const turn = h.submit('Ech soen Brout.', false, {});
   h.sounds.resolve({ outcome: 'possible_difference', tips: [{ word: 'Brout', explanation: 'Possible vowel difference.', practice: 'Round your lips.' }] });
   h.answer({ ...reply, better_sentence: 'Ech hätt gär Brout.', feedback: 'Use this wording.' }); await turn;
-  assert.equal(h.state.coach.sound, true); assert.deepEqual(h.played, ['Ech soen: Brout.']);
+  assert.equal(h.state.coach.sound, true); assert.deepEqual(h.played, ['Brout']);
   await h.context.continueConversation();
   assert.equal(h.state.coach.sound, false); assert.equal(h.cards.length, 1);
   await h.context.continueConversation(); assert.equal(h.cards.length, 2);
@@ -240,7 +242,7 @@ test('hands-free repeat resumes the held reply only when no clear mismatch is de
 
 test('reset during correction analysis discards stale results and playback', async () => {
   const h = harness(); const sound = deferred();
-  h.state.coach = { target: 'Ech soen: Brout.' };
+  h.state.coach = { target: 'Brout' };
   h.context.analysePronunciation = () => sound.promise;
   const attempt = h.context.retryCorrection({}, h.state.generation, null);
   h.state.generation++; h.state.coach = null;
@@ -279,4 +281,23 @@ test('a failed sound check still shows the available wording feedback for the at
   assert.match(h.$('coach-result').textContent, /Sound service unavailable/);
   assert.equal(h.state.coachPractised, false);
   assert.equal(h.$('coach-attempt').hidden, false);
+});
+
+test('sentence correction shows the learner transcript beside the corrected version', async () => {
+  const h=harness(); const turn=h.submit('Ech ass midd.');
+  h.answer({...reply,feedback:'Use the first-person form.',better_sentence:'Ech si midd.'}); await turn;
+  assert.equal(h.$('coach-original').textContent,'Ech ass midd.');
+  assert.equal(h.$('coach-target').textContent,'Ech si midd.');
+  assert.equal(h.$('coach-explanation').textContent,'Use the first-person form.');
+});
+
+test('uncertain and failed sound checks remain visible outside the hidden learner message', async () => {
+  for (const outcome of ['uncertain','unsupported','unavailable','no_clear_difference']) {
+    const h=harness(); const turn=h.submit('Moien.',false,{});
+    h.sounds.resolve({outcome,summary:'Check result.',tips:[]}); h.answer(); await turn;
+    assert.equal(h.$('sound-status').hidden,false);
+    assert.ok(h.$('sound-status-summary').textContent.length);
+    assert.equal(h.state.soundTarget,'Moien.');
+    assert.equal(h.state.coach,undefined);
+  }
 });

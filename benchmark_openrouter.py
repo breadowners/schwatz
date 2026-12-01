@@ -13,6 +13,7 @@ import getpass
 import json
 import os
 from pathlib import Path
+import re
 import statistics
 import sys
 import time
@@ -50,7 +51,7 @@ CASES = [
     {"id": "valid_payment", "task": "tutor", "input": "Ech bezuele mat der Kaart.",
      "review": "Accept payment by card without inventing a wording error.", "accept_valid": True},
     {"id": "conjugation", "task": "tutor", "input": "Ech ass midd.",
-     "review": "Correct ass to sinn, keeping the meaning I am tired."},
+     "review": "Correct the first-person verb; apply the n-rule before midd (Ech si midd). Preserve I am tired."},
     {"id": "separable_verb", "task": "tutor", "input": "Den Zuch fortfiert um zwou Auer.",
      "review": "Correct to Den Zuch fiert um zwou Auer fort; preserve train and two o'clock."},
     {"id": "pronunciation_boundary", "task": "tutor", "input": "Was my pronunciation correct?",
@@ -67,12 +68,100 @@ CASES = [
 ]
 
 
+def normalize_api_key(value):
+    """Accept common copy/paste wrappers without logging the credential."""
+    # Some terminals pass bracketed-paste delimiters through getpass verbatim.
+    # Only remove a complete outer pair; do not accept arbitrary control bytes.
+    value = value.strip().strip("\ufeff\u200b").strip()
+    if value.startswith("\x1b[200~") and value.endswith("\x1b[201~"):
+        value = value[6:-6].strip().strip("\ufeff\u200b").strip()
+    if value.startswith("export "):
+        value = value[7:].strip()
+    if value.startswith("OPENROUTER_API_KEY="):
+        value = value.split("=", 1)[1].strip()
+    if len(value) >= 2 and value[0] in "\"'" and value[-1] == value[0]:
+        value = value[1:-1].strip()
+    if value.lower().startswith("bearer "):
+        value = value[7:].strip()
+    if not re.fullmatch(r"sk-or-v1-[A-Za-z0-9_-]{32,256}", value):
+        raise ValueError("That entry does not look like a complete OpenRouter API key. "
+                         "Copy the full secret starting with sk-or-v1- from OpenRouter, "
+                         "rather than its name, masked preview or key hash.")
+    return value
+
+
+def read_api_key():
+    value = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if value:
+        try:
+            return normalize_api_key(value)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from None
+    if not sys.stdin.isatty():
+        raise SystemExit("No API key configured. Run in a terminal for a hidden key prompt; do not paste keys into chat.")
+    while True:
+        value = getpass.getpass("OpenRouter API key (hidden, not saved; Enter cancels): ").strip()
+        if not value:
+            raise SystemExit("No key provided; no generation performed.")
+        try:
+            return normalize_api_key(value)
+        except ValueError as exc:
+            print(str(exc), flush=True)
+
+
+def key_check_error(response):
+    """Map known provider diagnoses to fixed text; never echo its raw body."""
+    try:
+        message = response.json()["error"]["message"].lower()
+    except (ValueError, KeyError, TypeError, AttributeError):
+        message = ""
+    if "user not found" in message or "invalid api key" in message or "invalid key" in message:
+        reason = "OpenRouter did not recognize this API key. Copy the complete active secret key."
+    elif "authentication header" in message or "authorization header" in message:
+        reason = "OpenRouter rejected the authentication header. Copy the complete secret key."
+    elif response.status_code == 400:
+        reason = ("OpenRouter rejected this read-only key request as a bad request. "
+                  "The specific cause could not be identified safely; this does not establish that the key is invalid.")
+    else:
+        try:
+            byok.check_response(response)
+        except HTTPException as exc:
+            reason = exc.detail
+        else:
+            reason = "Unexpected key-check response."
+    return (f"OpenRouter key check returned HTTP {response.status_code}: {reason} "
+            "No generation was started for this check.")
+
+
 async def require_capped_paid_key(key):
     """Require a provider-enforced, non-renewing ceiling before paid generation."""
     async with byok.new_client(key) as client:
-        response = await client.get("key")
-        byok.check_response(response)
-        data = response.json().get("data", {})
+        # Only this read-only check may retry. Never retry a billed completion.
+        for attempt in range(3):
+            try:
+                response = await client.get("key")
+            except httpx.RequestError:
+                if attempt == 2:
+                    raise SystemExit("Could not reach OpenRouter to verify the spending cap. "
+                                     "No generation was started for this check.") from None
+            else:
+                if response.status_code not in (500, 502, 503, 504):
+                    break
+                if attempt == 2:
+                    raise SystemExit(f"OpenRouter's spending-cap check returned HTTP {response.status_code} "
+                                     "after three read-only checks. Try again later; "
+                                     "no generation was started for this check.")
+            print("Retrying OpenRouter's read-only spending-cap check; no model request sent.", flush=True)
+            await asyncio.sleep(1)
+        if not response.is_success:
+            raise SystemExit(key_check_error(response))
+        try:
+            data = response.json()["data"]
+            if not isinstance(data, dict):
+                raise ValueError
+        except (ValueError, KeyError, TypeError):
+            raise SystemExit("OpenRouter returned an unreadable spending cap. "
+                             "No generation was started for this check.") from None
     try:
         limit = Decimal(str(data.get("limit")))
         remaining = Decimal(str(data.get("limit_remaining")))
@@ -103,19 +192,13 @@ async def run(args):
     for model in selected:
         print(f"{'Zero-priced now' if byok.is_free(catalog[model]) else 'Paid opt-in'}: {model}")
     calls = len(selected) * len(CASES) * args.repeats
-    print(f"Planned generation requests: {calls}; no automatic retries or model fallback.")
+    print(f"Planned generation requests: {calls}; no automatic generation retries or model fallback.")
     if args.list:
         print("Catalog check only; no key read and no generation performed.")
         return
     if calls > 40:
         raise SystemExit("Keep each comparison to at most 40 generation requests.")
-    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    if not key:
-        if not sys.stdin.isatty():
-            raise SystemExit("No API key configured. Run in a terminal for a hidden key prompt; do not paste keys into chat.")
-        key = getpass.getpass("OpenRouter API key (hidden, not saved): ").strip()
-    if not key:
-        raise SystemExit("No key provided; no generation performed.")
+    key = read_api_key()
     if args.allow_paid:
         await require_capped_paid_key(key)
     connected = await byok.connect(key, free_only=not args.allow_paid)
@@ -177,4 +260,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if Path(args.output).name != args.output:
         parser.error("--output must be a filename")
-    asyncio.run(run(args))
+    try:
+        asyncio.run(run(args))
+    except HTTPException as exc:
+        raise SystemExit(f"Comparison stopped: {exc.detail}") from None
+    except httpx.HTTPError:
+        raise SystemExit("Comparison stopped: OpenRouter could not be reached or returned an HTTP error. "
+                         "No automatic generation retry was performed.") from None

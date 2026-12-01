@@ -3,85 +3,121 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#fafafa">
+  <meta name="theme-color" content="#f5f2ec">
   <meta name="description" content="Luxembourgish speaking practice, with spoken corrections.">
   <title>Schwätz · Luxembourgish</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/style.css?v=15">
-  <script type="module" src="/app.js?v=15"></script>
+  <link rel="stylesheet" href="/style.css?v=27">
+  <script type="module" src="/app.js?v=27"></script>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="Schwätz home">Schwätz</a>
-      <div class="top-actions"><span id="connection" class="connection"><span class="status-dot"></span><span id="connection-text">Connecting</span></span><button id="settings-button" class="text-button">Settings</button></div>
+      <a class="brand" href="/" aria-label="Schwätz home"><img src="/breadowners.png" alt="" width="36" height="36">Schwätz<span class="brand-dot">.</span></a>
+      <div class="top-actions"><span id="connection" class="connection"><span class="status-dot"></span><span id="connection-text">Connecting</span></span><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings"><span data-icon="settings"></span></button></div>
     </header>
     <main>
       <nav class="mode-tabs" aria-label="Practice mode">
-        <button class="mode-tab active" data-mode="conversation">Speak</button>
-        <button class="mode-tab" data-mode="repeat">Sounds</button>
-        <button class="mode-tab" data-mode="listening">Listening</button>
+        <button class="mode-tab active" data-mode="conversation"><span data-icon="chat"></span>Speak</button>
+        <button class="mode-tab" data-mode="repeat"><span data-icon="wave"></span>Sounds</button>
+        <button class="mode-tab" data-mode="listening"><span data-icon="volume"></span>Listen</button>
       </nav>
       <div class="workspace">
-        <div id="conversation-options" class="conversation-options">
-          <label class="sr-only" for="scenario-select">Conversation topic</label><select id="scenario-select"></select>
-          <button id="source-button" class="text-button">Lesson source</button>
+        <div class="topic-bar">
+          <div id="conversation-options" class="conversation-options"><label for="level-select">Level</label><select id="level-select" aria-label="Practice level"></select></div>
+          <div id="repeat-options" class="conversation-options" hidden><label for="vocab-group">Topic</label><select id="vocab-group"></select></div>
+          <div id="listening-topics" class="listening-selectors" hidden><div hidden><label class="field-label" for="listening-topic">Topic</label><select id="listening-topic"></select></div><div><label class="sr-only" for="listening-episode">Episode</label><select id="listening-episode"></select></div></div>
+          <div class="topic-actions"><button id="finish-button" class="text-button finish-button" hidden>Finish</button><button id="source-button" class="icon-button" aria-label="Lesson notes" title="Lesson notes"><span data-icon="book"></span></button><button id="restart-button" class="icon-button" aria-label="Start again" title="Start again"><span data-icon="restart"></span></button></div>
         </div>
         <section class="practice-panel" aria-label="Speaking practice">
-          <div class="panel-top"><div><span id="practice-label" class="field-label">Speaking</span><h1 id="scenario-title">At the restaurant</h1></div><button id="restart-button" class="text-button" aria-label="Start a new conversation">Reset</button></div>
-          <div id="welcome" class="welcome"><p id="mission" class="mission"></p><button id="start-button" class="primary-button">Start conversation</button><p id="welcome-footnote" class="welcome-footnote">Listen, reply, then practise any correction.</p></div>
-          <div id="conversation" class="conversation" aria-live="polite" aria-relevant="additions" hidden></div>
+          <div class="panel-top sr-only"><span id="practice-label">Speaking</span><h1 id="scenario-title">At the restaurant</h1></div>
+          <div id="character-stage" class="character-stage">
+            <div class="character-side">
+              <div id="bread-character" class="bread-character" data-state="idle" role="img" aria-label="Bread Owners toast wearing sunglasses">
+                <svg viewBox="0 76 460 370" aria-hidden="true" class="bread-portrait">
+                  <defs><clipPath id="bread-outline"><path d="M173 89h150v17h36v16h22v17h17v15h14v18h10v58h-17v36h-15v141h-16v17h-16v14H119v-13h-15v-15H89V267H74v-36H59v-38h15v-22h16v-17h17v-16h20v-16h17v-16h29zM33 121h10v29h17v14H43v32H32v-32H6v-11h26z"/></clipPath></defs>
+                  <image href="/breadowners.png" width="460" height="460" clip-path="url(#bread-outline)"/>
+                  <g class="animated-mouth"><path fill="#f9e1bb" d="M184 312h66v44h-66z"/><g class="bread-mouth"><path fill="#15120d" d="M194 322h44v25h-44z"/><path fill="#fff5db" d="M200 322h32v7h-32z"/><path fill="#d99070" d="M205 339h23v8h-23z"/></g></g>
+                </svg>
+              </div>
+              <span id="character-status" class="character-status" aria-live="off">Your turn</span>
+            </div>
+            <div class="speech-side">
+              <img id="practice-picture" class="practice-picture" alt="Practice illustration: describe the park scene in your own words." hidden>
+              <div id="welcome" class="welcome"><span class="daily-caption">Chosen for you · <span id="daily-topic"></span></span><span class="greeting" lang="lb">Moien!</span><p id="mission" class="mission"></p><button id="start-button" class="primary-button">Start today’s practice<span data-icon="arrow"></span></button><p id="welcome-footnote" class="welcome-footnote" hidden></p></div>
+              <div id="conversation" class="conversation" aria-live="polite" aria-relevant="additions" hidden></div>
+            </div>
+          </div>
+          <section id="conversation-summary" class="conversation-summary" hidden><h2>Nice practice.</h2><p id="conversation-count"></p><button id="new-conversation-button" class="primary-button">Next practice</button></section>
+          <details id="conversation-history" class="conversation-history" hidden><summary>Conversation history</summary><div id="conversation-history-list"></div></details>
           <section id="listening-panel" class="listening-panel" aria-label="Listening practice" hidden>
-            <p class="listening-intro">Real conversations from INLL’s Poterkëscht. Listen without reading first, replay, then try a question.</p>
-            <div class="listening-selectors"><div><label class="field-label" for="listening-topic">Topic</label><select id="listening-topic"></select></div><div><label class="field-label" for="listening-episode">Episode</label><select id="listening-episode"></select></div></div>
-            <p id="listening-status" role="status">Loading official episodes…</p>
+            <p id="listening-status" role="status">Loading audio…</p>
             <article id="listening-content" hidden>
-              <span id="listening-meta" class="field-label"></span><h2 id="listening-title"></h2><p id="listening-guide"></p>
+              <div class="listening-mascot" aria-hidden="true">                <svg viewBox="0 76 460 370" aria-hidden="true" class="bread-portrait">
+                  <defs><clipPath id="listen-bread-outline"><path d="M173 89h150v17h36v16h22v17h17v15h14v18h10v58h-17v36h-15v141h-16v17h-16v14H119v-13h-15v-15H89V267H74v-36H59v-38h15v-22h16v-17h17v-16h20v-16h17v-16h29zM33 121h10v29h17v14H43v32H32v-32H6v-11h26z"/></clipPath></defs>
+                  <image href="/breadowners.png" width="460" height="460" clip-path="url(#listen-bread-outline)"/>
+                  <g class="animated-mouth"><path fill="#f9e1bb" d="M184 312h66v44h-66z"/><g class="bread-mouth"><path fill="#15120d" d="M194 322h44v25h-44z"/><path fill="#fff5db" d="M200 322h32v7h-32z"/><path fill="#d99070" d="M205 339h23v8h-23z"/></g></g>
+                </svg></div>
+              <span id="listening-meta" class="field-label"></span><h2 id="listening-title" class="sr-only"></h2>
               <audio id="listening-audio" controls preload="metadata" aria-label="Official podcast audio"></audio>
-              <div class="listening-controls"><button id="listening-rewind" class="secondary-button">Back 10 seconds</button><label for="listening-speed">Speed <select id="listening-speed"><option value="0.65">0.65×</option><option value="0.8">0.8×</option><option value="1" selected>1×</option></select></label></div>
-              <p class="listening-links"><a id="listening-source" target="_blank" rel="noreferrer">Official episode &amp; transcript</a><a id="listening-download" download>Download original audio</a></p>
+              <div class="listening-controls"><button id="listening-rewind" class="text-button" aria-label="Rewind ten seconds">↶ 10s</button><label for="listening-speed"><span class="sr-only">Playback speed</span><select id="listening-speed" aria-label="Playback speed"><option value="0.65">0.65×</option><option value="0.8">0.8×</option><option value="1" selected>1×</option></select></label><button id="listening-next-audio" class="text-button">Next →</button></div>
+              <section id="listening-transcript" aria-label="Transcript and English translation"><p id="listening-transcript-note"></p><a id="listening-transcript-link" target="_blank" rel="noreferrer">Open transcript</a><div id="listening-transcript-lines" tabindex="0" role="region" aria-label="Luxembourgish and English"></div></section>
+              <details id="listening-extras" class="listening-extras"><summary>More</summary>
+                <p id="listening-guide"></p>
+                <label id="listening-english-label" class="listening-english"><input id="listening-english" type="checkbox" checked>English translation</label>
+                <p class="listening-links"><a id="listening-source" target="_blank" rel="noreferrer">INLL source</a><a id="listening-download" download>Download audio</a></p>
+                <p id="listening-translation-note" class="audio-note"></p>
               <section id="listening-question" class="listening-question" aria-label="Comprehension practice"><span id="listening-question-position" class="field-label"></span><fieldset id="listening-choices"><legend id="listening-question-text"></legend><div id="listening-options"></div></fieldset><div class="listening-question-actions"><button id="listening-check" class="primary-button" disabled>Check answer</button><button id="listening-next" class="secondary-button" hidden>Next question</button></div><p id="listening-feedback" role="status"></p><p id="listening-score" class="field-label"></p></section>
-              <details id="listening-transcript"><summary>Transcript &amp; English</summary><p id="listening-transcript-note"></p><a id="listening-transcript-link" target="_blank" rel="noreferrer">Read the full official transcript</a><label id="listening-english-label" class="listening-english"><input id="listening-english" type="checkbox">Show English study translations</label><div id="listening-transcript-lines"></div></details>
-              <details id="listening-translation"><summary>Translate a passage into English</summary><p>Paste a complete sentence or a few lines from the official transcript for context. Your selected conversation model translates it. It can misread Luxembourgish words; compare with the original. This is study help, not an official translation.</p><label class="field-label" for="listening-passage">Luxembourgish passage · up to 1,500 characters</label><textarea id="listening-passage" rows="4" maxlength="1500" placeholder="Paste the part you want to understand…"></textarea><button id="listening-translate" class="secondary-button">Translate into English</button><p id="listening-translation-result" role="status"></p></details>
+              <details id="listening-translation"><summary>Translate a passage</summary><p>Paste a few lines for an AI study translation. Compare with the original; it can make mistakes.</p><label class="field-label" for="listening-passage">Luxembourgish · up to 1,500 characters</label><textarea id="listening-passage" rows="4" maxlength="1500" placeholder="Paste a passage…"></textarea><button id="listening-translate" class="secondary-button">Translate</button><p id="listening-translation-result" role="status"></p></details>
+            <details class="listening-books"><summary>Textbook audio &amp; resources</summary><p>Official INLL resources for <em>Schwätzt Dir Lëtzebuergesch? A2 (2017)</em>.</p><ul id="listening-books"></ul></details>
+              </details>
             </article>
-            <details class="listening-books"><summary>Official textbook audio &amp; resources</summary><p>INLL’s companion pages for <em>Schwätzt Dir Lëtzebuergesch? A2 (2017)</em>, with original audio and supplementary material. These are separate from your course handouts; full books and publisher transcripts stay at their official sources.</p><ul id="listening-books"></ul></details>
           </section>
           <div id="repeat-panel" class="repeat-panel" hidden>
-            <label class="sr-only" for="vocab-group">Vocabulary group</label><select id="vocab-group"></select>
-            <div class="repeat-card"><h2 id="repeat-text"></h2><p id="repeat-translation"></p><p class="say-target">Say: <strong id="spoken-target"></strong></p><button id="reference-button" class="secondary-button"><span data-icon="volume"></span>Listen</button></div>
+            <div id="repeat-copy" class="practice-copy">
+            <div class="repeat-card"><h2 id="repeat-text"></h2><p id="repeat-translation"></p><p class="say-target sr-only">Say: <strong id="spoken-target"></strong></p><button id="reference-button" class="secondary-button"><span data-icon="volume"></span>Listen</button></div>
             <div class="repeat-nav"><button id="previous-word" class="text-button">Previous</button><span id="word-position"></span><button id="next-word" class="text-button">Next</button></div>
-            <details class="custom-phrase"><summary>Use another phrase or recording</summary><label class="field-label" for="custom-target">Phrase · up to ten words</label><textarea id="custom-target" rows="2" maxlength="300" placeholder="Ech hätt gär en Dësch."></textarea><button id="use-custom-target" class="secondary-button">Use phrase</button><label class="recording-file">Audio file<input id="practice-recording" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg"></label></details>
+            <details class="custom-phrase"><summary>Use another phrase or recording</summary><label class="field-label" for="custom-target">Phrase · up to forty words</label><textarea id="custom-target" rows="2" maxlength="300" placeholder="Ech hätt gär en Dësch."></textarea><button id="use-custom-target" class="secondary-button">Use phrase</button><label class="recording-file">Audio file<input id="practice-recording" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg"></label></details>
             <div id="repeat-result" aria-live="polite"></div>
+            </div>
           </div>
           <section id="coach-panel" class="coach-panel" aria-label="Spoken correction" aria-live="polite" hidden>
-            <span id="coach-kind" class="field-label">Correction</span><h2 id="coach-target"></h2><p id="coach-explanation"></p>
-            <div class="coach-actions"><button id="coach-continue" class="primary-button">Continue conversation</button><button id="coach-listen" class="secondary-button"><span data-icon="volume"></span>Listen again</button></div>
-            <p id="coach-practice-note" class="coach-practice-note">Repeating is optional. Record an attempt below to get feedback.</p>
+            <div id="coach-copy" class="practice-copy">
+            <span id="coach-kind" class="field-label">Correction</span><p id="coach-original" class="coach-original"></p><span class="field-label">Say this</span><h2 id="coach-target"></h2><p id="coach-explanation"></p>
             <section id="coach-attempt" class="coach-attempt" aria-label="Feedback on your attempt" role="status" hidden><h3>Your attempt</h3><p id="coach-heard"></p><p id="coach-wording-result"></p><p id="coach-result" class="coach-result"></p></section>
+            </div>
+            <div class="coach-actions"><button id="coach-continue" class="primary-button">Continue</button><button id="coach-listen" class="secondary-button"><span data-icon="volume"></span>Replay</button></div>
+            <p id="coach-practice-note" class="coach-practice-note">Try it with the mic, or continue.</p>
           </section>
+          <div id="sound-status" class="sound-status" role="status" hidden><p id="sound-status-summary"></p><button id="sound-example" class="text-button">Hear example</button></div>
           <div id="transcript-check" class="transcript-check" hidden><label for="heard-text">Check the transcript</label><textarea id="heard-text" rows="2"></textarea><button id="send-transcript" class="primary-button">Send reply</button></div>
-          <div id="error-box" class="error-box" role="alert" hidden><span id="error-text"></span><button id="retry-button" class="text-button" hidden>Retry reply</button></div>
+          <div id="error-box" class="error-box" role="alert" hidden><span id="error-text"></span><button id="retry-button" class="text-button" hidden>Retry reply</button><button id="retry-recording-button" class="text-button" hidden>Retry recording</button></div>
           <div class="speaking-dock" id="speaking-dock" hidden>
-            <div class="mic-control"><button id="mic-button" class="mic-button" aria-label="Start recording" disabled><span data-icon="mic"></span></button><div><strong id="mic-label">Tap to speak</strong><span id="mic-detail">Audio is processed on your Mac.</span></div><span id="record-clock" class="record-clock"></span></div>
+            <div class="mic-control"><button id="mic-button" class="mic-button" aria-label="Start recording" disabled><span data-icon="mic"></span></button><div><strong id="mic-label">Tap to speak</strong><span id="mic-detail"></span></div><span id="record-clock" class="record-clock"></span></div>
             <div class="dock-helpers"><button id="hint-button" class="text-button">Hint</button><button id="type-button" class="text-button">Type</button><span id="audio-actions" hidden><button id="my-audio-button" class="text-button">My recording</button></span></div>
             <div id="type-panel" class="type-panel" hidden><label class="sr-only" for="typed-text">Your reply in Luxembourgish</label><textarea id="typed-text" placeholder="Your reply in Luxembourgish…" rows="2"></textarea><button id="send-typed" class="secondary-button">Send</button></div>
           </div>
-          <div class="panel-footer"><span id="runtime-label">Local · A2.1</span><button id="export-button" class="text-button" hidden>Save conversation</button></div>
+          <div class="panel-footer"><a class="text-button" href="/travel.html">Travel downloads</a><span id="runtime-label" class="sr-only">Local · A2.1</span><button id="export-button" class="text-button" hidden>Save conversation<span data-icon="arrow"></span></button></div>
         </section>
       </div>
     </main>
   </div>
   <dialog id="settings-dialog">
     <div class="dialog-heading"><h2>Settings</h2><button class="icon-button close-dialog" aria-label="Close settings"><span data-icon="close"></span></button></div>
+    <p><a href="/travel.html">Download practice for travel</a> · Listen and study on your phone without a connection.</p>
     <label class="field-label" for="model-select">Conversation model</label><select id="model-select"></select>
     <p id="model-detail" class="dialog-intro" aria-live="polite">Checking conversation models…</p>
     <details id="own-key-section" class="own-key">
       <summary>Use your own API key</summary>
-      <p class="dialog-intro">Connect an <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">OpenRouter key</a>. The key stays in this tab's memory and passes through this app's server to OpenRouter. It is not saved in browser storage or on the server. Use a key with a provider spending cap.</p>
-      <label class="field-label" for="provider-key">OpenRouter API key</label>
+      <label class="field-label" for="provider-select">Provider</label><select id="provider-select"><option value="openrouter">OpenRouter · free or paid models</option><option value="deepseek">DeepSeek direct · China · paid API</option></select>
+      <p class="dialog-intro" id="provider-help">The key stays in this tab's memory and passes through the Mac to your selected provider. It is not saved. Only transcripts and selected study context go to the provider; audio is processed on the Mac.</p>
+      <p id="provider-note" class="dialog-intro"></p>
+      <p class="dialog-intro"><a id="provider-key-link" href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">Get a provider API key</a></p>
+      <label class="field-label" for="provider-key">Provider API key</label>
       <input id="provider-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your API key">
-      <label class="setting-row"><span>Free models only<small>Turning this off allows models that charge your OpenRouter account.</small></span><input id="free-models-only" type="checkbox" checked></label>
+      <label id="free-models-row" class="setting-row"><span>Free models only<small>Turning this off allows models that charge your OpenRouter account.</small></span><input id="free-models-only" type="checkbox" checked></label>
+      <label id="deepseek-paid-row" class="setting-row" hidden><span>Allow paid DeepSeek API usage<small>Replies charge your DeepSeek account. The app does not impose a spending cap.</small></span><input id="allow-deepseek-paid" type="checkbox"></label>
       <div class="key-actions"><button id="connect-key" class="secondary-button">Connect</button><button id="disconnect-key" class="text-button" hidden>Disconnect</button></div>
       <p id="key-status" class="dialog-intro" role="status">No personal key connected. OpenCode promotional free access is separate and is not unlocked by pasting a key here.</p>
     </details>
@@ -96,5 +132,6 @@
     <details class="setup-status"><summary>Models &amp; sound feedback</summary><p id="setup-detail">Checking models…</p><p>The conversation model corrects wording from the transcript. ZIPA checks recorded sounds against a university dictionary. Sound tips are experimental; a match is not a pronunciation grade.</p><p id="audio-processing-note">Examples use synthetic Luxembourgish audio. Your teacher and <a href="https://lod.lu/" target="_blank" rel="noreferrer">LOD</a> are the reference when they differ. Audio is processed locally with either conversation model.</p></details>
   </dialog>
   <dialog id="source-dialog"><div class="dialog-heading"><h2>Lesson source</h2><button class="icon-button close-dialog" aria-label="Close lesson source"><span data-icon="close"></span></button></div><p id="source-path" class="dialog-intro"></p><pre id="source-text"></pre><p class="audio-note">Generated practice. Your original notes and course files are preserved.</p></dialog>
+  <dialog id="hint-dialog"><div class="dialog-heading"><h2>A little hint</h2><button class="icon-button close-dialog" aria-label="Close hint"><span data-icon="close"></span></button></div><p id="hint-text"></p></dialog>
 </body>
 </html>

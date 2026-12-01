@@ -77,3 +77,15 @@ def test_public_mode_ignores_an_existing_private_vault(tmp_path, monkeypatch):
     assert "PRIVATE" not in content.scenario_context(scenario)
     assert content.scenario_source(scenario)["source"] == "Built-in fictional practice"
     assert len(content.vocabulary()) == 5
+
+
+def test_speaking_levels_and_skills_survive_public_mode(monkeypatch):
+    monkeypatch.setattr(content, "PUBLIC_MODE", True)
+    topics = content.public_scenarios()
+    assert {level for topic in topics for level in topic["levels"]} == {"A1", "A2.1", "A2"}
+    assert all(topic["level"] in {"A1", "A2.1", "A2"} for topic in topics)
+    assert {topic["skill"] for topic in topics if "A2" in topic["levels"]} == {"interaction", "interview", "description"}
+    assert any(topic.get("picture") for topic in topics)
+    from server import tutor_prompt
+    assert tutor_prompt(content.SCENARIOS["introductions-a1"]).startswith("A1 Luxembourgish")
+    assert tutor_prompt(content.SCENARIOS["restaurant"]).startswith("A2.1 Luxembourgish")

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f2ec">
+  <title>Schwätz · Listen offline</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css?v=27">
+  <link rel="stylesheet" href="/travel.css?v=23">
+  <script type="module" src="/travel.js?v=23"></script>
+</head>
+<body>
+  <div class="app-shell travel-shell">
+    <header class="topbar"><a class="brand" href="/" aria-label="Schwätz home"><img src="/breadowners.png" alt="" width="36" height="36">Schwätz<span class="brand-dot">.</span></a><a class="travel-link" href="/#listening">Listen online</a></header>
+    <main>
+      <h1>Listen offline</h1>
+      <section id="saved-practice" class="travel-player" hidden aria-label="Saved listening">
+        <label class="sr-only" for="practice-item">Audio</label><select id="practice-item"></select>
+        <h2 id="item-title" lang="lb"></h2>
+        <audio id="travel-audio" controls preload="metadata" aria-label="Saved practice audio"></audio>
+        <div class="travel-actions player-actions"><button id="previous-item" class="secondary-button" aria-label="Previous audio">←</button><button id="next-item" class="secondary-button">Next →</button><label for="travel-speed"><span class="sr-only">Playback speed</span><select id="travel-speed" aria-label="Playback speed"><option value="0.65">0.65×</option><option value="0.8">0.8×</option><option value="1" selected>1×</option></select></label></div>
+        <p id="item-detail" class="travel-meaning"></p>
+        <section id="travel-transcript" hidden aria-label="Transcript and translation"><div id="travel-lines"></div><details class="translation-source"><summary>Translation source</summary><p id="translation-note" class="audio-note"></p></details></section>
+      </section>
+      <details id="download-settings" class="travel-downloads" open>
+        <summary id="download-title">Save audio</summary>
+        <p id="pack-status" role="status">Checking saved audio…</p>
+        <p id="empty-pack-note" class="audio-note">Save once, then listen here without a connection.</p>
+        <div class="travel-actions"><button id="download-pack" class="primary-button" disabled>Save for offline</button><button id="cancel-pack" class="secondary-button" hidden>Cancel</button></div>
+        <progress id="download-progress" max="1" value="0" hidden aria-label="Download progress"></progress>
+        <p id="download-status" role="status"></p>
+        <details class="download-options"><summary>Options</summary>
+          <label class="field-label" for="word-count">Vocabulary</label><select id="word-count"><option value="20">20 words and phrases</option><option value="10000">All words and phrases</option></select>
+          <p class="audio-note">Includes available listening episodes and translations. Connect to the Mac to save. Use this same browser to listen offline.</p>
+          <p id="storage-note" class="audio-note"></p>
+          <p class="audio-note">Check playback in airplane mode before leaving. Clearing browser storage removes saved audio.</p>
+          <button id="delete-pack" class="text-button" hidden>Remove saved audio</button>
+        </details>
+      </details>
+    </main>
+  </div>
+</body>
+</html>
