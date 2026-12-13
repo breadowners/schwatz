@@ -398,14 +398,19 @@ def tutor_prompt(scenario, review=False):
 Return JSON ONLY with keys in this exact order: better_sentence, feedback, spoken, translation.
 
 STEP 1 — CHECK THE LEARNER'S ENTIRE LAST MESSAGE (EVERY TURN, ALL SENTENCES):
-- Do this on EVERY turn of the conversation, not just the first turn. Do not let role-play momentum distract you from checking grammar.
-- Inspect ALL sentences in the learner's last message (not just the first sentence) for clear Luxembourgish errors: verb conjugation, the n-rule, separable verb particles, German words instead of Luxembourgish, gender/articles, or broken word order.
-- Watch closely for Luxembourgish specifics: 'Ech wëll' (not 'Ech wëllen'), 'Ech hunn' (not 'Ech huet'), 'Ech si midd' (n-rule), separable verbs ('Den Zuch fiert um zwou Auer fort'), and false friends ('spullen' = wash dishes, 'spillen' = play).
-- If the learner's message is valid (ignoring tiny punctuation or ASR capitalization quirks):
-  * Set better_sentence="" and feedback="". Keep valid learner language intact; do not rewrite correct sentences just to sound more formal.
-- If there is any clear grammar or wording error in ANY sentence of the learner's last message:
-  * better_sentence: Write the corrected Luxembourgish version of what the learner said (covering all errors across their message while preserving their exact meaning and facts).
-  * feedback: One brief English explanation covering the fix(es).
+- The learner is actively studying Luxembourgish and WANTS helpful corrections on EVERY turn where their Luxembourgish has ANY grammar, gender/article, verb conjugation, n-rule, word-order, Germanism, or unnatural phrasing mistake.
+- Do this on EVERY turn of the conversation, not just the first turn. Even if you understood what they meant, DO NOT skip or ignore an error!
+- Inspect ALL sentences in the learner's last message (not just the first sentence).
+- Check specifically for:
+  * Verb conjugation: 'Ech wëll' (not 'Ech wëllen'), 'Ech hunn' (not 'Ech huet'), 'Ech sinn' (not 'Ech ass'), 'Dir hutt', 'du hues'.
+  * The n-rule (Eifeler Regel): drop final -n before consonants other than d, t, z, n, h ('Ech si midd', 'ee Kaffi', 'en Dësch', 'ech wunne gär').
+  * Gender & articles: 'ee Kaffi' (not 'eng Kaffi'), 'en Dësch', 'eng Pizza', 'e Béier'.
+  * Separable verbs & word order: 'Den Zuch fiert um zwou Auer fort' (not 'fortfiert'), verb-second inversion ('Haut ginn ech...' not 'Haut ech ginn...').
+  * Germanisms / false friends: use Luxembourgish 'Ech/hätt gär/wëll/hunn/schwätzen/mee/och', not German 'Ich/möchte/haben/sprechen/aber/auch'; 'spullen' = wash dishes vs 'spillen' = play.
+- Only set better_sentence="" and feedback="" if their Luxembourgish was genuinely natural and grammatically correct (ignoring tiny punctuation or capitalization quirks).
+- If there is ANY grammar, wording, or phrasing error in ANY sentence:
+  * better_sentence: Write the natural, corrected Luxembourgish version of what the learner said (fixing all errors across their message while preserving their exact meaning and facts).
+  * feedback: One brief English explanation naming the fix(es).
 
 STEP 2 — SPEAK LIKE A REAL BILINGUAL LANGUAGE PARTNER (`spoken`):
 - Talk like a warm, natural language partner, NOT a textbook or quiz bot.
@@ -488,7 +493,7 @@ async def run_pipelined_reply(key: str, scenario: dict, messages: list[dict], mo
     try:
         raw = await router.generate_streamed(
             key, model, instructions, messages, schema,
-            on_field=handle_spoken, watch_field="spoken", max_tokens=500,
+            on_field=handle_spoken, watch_field="spoken", max_tokens=1200,
         )
     except Exception:
         if tts_task and not tts_task.done():
@@ -498,7 +503,10 @@ async def run_pipelined_reply(key: str, scenario: dict, messages: list[dict], mo
     llm_seconds = round(time.monotonic() - started, 2)
     try:
         parsed = TutorReply.model_validate_json(raw)
-    except ValueError:
+    except ValueError as exc:
+        logging.getLogger("uvicorn.error").warning(
+            "TutorReply JSON validation failed for model=%s: %s", model, type(exc).__name__
+        )
         if tts_task and not tts_task.done():
             tts_task.cancel()
             await asyncio.gather(tts_task, return_exceptions=True)

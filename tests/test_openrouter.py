@@ -87,17 +87,27 @@ def test_generate_streamed_triggers_callback_before_stream_ends():
         body = json.loads(request.content)
         assert body["stream"] is True
         assert body["provider"]["sort"] == "latency"
-        assert body["reasoning"] == {"effort": "none"}
+        assert body["provider"]["require_parameters"] is True
+        assert body["response_format"]["type"] == "json_schema"
+        assert body["response_format"]["json_schema"]["strict"] is True
+        assert body["response_format"]["json_schema"]["schema"]["additionalProperties"] is False
+        assert body["reasoning"] == {"effort": "low"}
         assert "temperature" not in body
         return httpx.Response(200, content="".join(events).encode("utf-8"), headers={"Content-Type": "text/event-stream"})
 
     router = make_client(handler)
     raw = asyncio.run(router.generate_streamed(
         "test-key", "anthropic/claude-haiku-5.5", "System", [{"role": "user", "content": "Moien"}],
-        {"type": "object"}, on_field=lambda val: seen.append(val), watch_field="spoken",
+        {"type": "object", "properties": {"spoken": {"type": "string"}, "translation": {"type": "string"}}},
+        on_field=lambda val: seen.append(val), watch_field="spoken",
     ))
     assert seen == ["Moien! Wéi geet et?"]
     assert json.loads(raw)["translation"] == "Hello! How are you?"
+
+
+def test_extract_json_object_handles_fences_and_prose():
+    wrapped = 'Sure, here is the JSON:\n```json\n{"spoken": "Moien!"}\n```\n'
+    assert openrouter.extract_json_object(wrapped) == '{"spoken": "Moien!"}'
 
 
 @pytest.mark.parametrize("status", [401, 402, 429, 502])

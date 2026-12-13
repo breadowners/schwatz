@@ -107,13 +107,35 @@ def extract_json_string_field(buffer: str, field: str):
     return None
 
 
-def strip_code_fences(text: str) -> str:
+def extract_json_object(text: str) -> str:
+    """Strip markdown fences and extract the JSON object even if wrapped in prose."""
     text = text.strip()
-    if text.startswith("```json\n") and text.endswith("```"):
-        return text[8:-3].strip()
-    if text.startswith("```\n") and text.endswith("```"):
-        return text[4:-3].strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        if len(lines) >= 2 and lines[-1].strip() == "```":
+            text = "\n".join(lines[1:-1]).strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        return text[start:end + 1].strip()
     return text
+
+
+def strict_json_schema(schema: dict, name: str = "response") -> dict:
+    """Build a provider-compatible strict JSON schema (Anthropic/OpenAI/Google/Mistral)."""
+    props = {}
+    for key, spec in (schema.get("properties") or {}).items():
+        props[key] = {"type": spec.get("type", "string")}
+    return {
+        "name": name,
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": props,
+            "required": list(props.keys()),
+            "additionalProperties": False,
+        },
+    }
 
 
 class OpenRouterClient:
@@ -249,18 +271,19 @@ class OpenRouterClient:
         return data
 
     def _chat_payload(self, model: str, instructions: str, messages: list[dict], schema: dict,
-                      stream: bool, max_tokens: int = 500) -> dict:
-        prompt = instructions + "\nReturn JSON only matching this schema:\n" + json.dumps(schema)
+                      stream: bool, max_tokens: int = 1200) -> dict:
+        strict = strict_json_schema(schema)
+        prompt = instructions + "\nReturn raw JSON only (no markdown fences) matching:\n" + json.dumps(strict["schema"])
         payload = {
             "model": model,
             "messages": [{"role": "system", "content": prompt}] + messages,
             "stream": stream,
             "max_tokens": max_tokens,
-            "response_format": {"type": "json_object"},
-            "provider": {"sort": "latency", "allow_fallbacks": False},
+            "response_format": {"type": "json_schema", "json_schema": strict},
+            "provider": {"sort": "latency", "require_parameters": True, "allow_fallbacks": False},
         }
         if model.startswith("anthropic/claude-haiku-5") or model.startswith("anthropic/claude-sonnet-5"):
-            payload["reasoning"] = {"effort": "none"}
+            payload["reasoning"] = {"effort": "low"}
         elif model.startswith("openai/gpt-6"):
             payload["reasoning"] = {"effort": "minimal"}
         elif model.startswith("google/gemini-3") or model.startswith("google/gemini-2.5"):
@@ -271,7 +294,7 @@ class OpenRouterClient:
         return payload
 
     async def generate(self, key: str, model: str, instructions: str, messages: list[dict],
-                       schema: dict, max_tokens: int = 600) -> str:
+                       schema: dict, max_tokens: int = 1200) -> str:
         client = await self._http()
         payload = self._chat_payload(model, instructions, messages, schema, stream=False, max_tokens=max_tokens)
         try:
@@ -283,7 +306,7 @@ class OpenRouterClient:
             text = result["choices"][0]["message"]["content"]
             if not isinstance(text, str) or not text.strip():
                 raise HTTPException(502, "The conversation model returned an empty reply. Please retry.")
-            return strip_code_fences(text)
+            return extract_json_object(text)
         except HTTPException:
             raise
         except httpx.TimeoutException:
@@ -293,7 +316,7 @@ class OpenRouterClient:
 
     async def generate_streamed(self, key: str, model: str, instructions: str, messages: list[dict],
                                 schema: dict, on_field=None, watch_field: str = "spoken",
-                                max_tokens: int = 500) -> str:
+                                max_tokens: int = 1200) -> str:
         """Stream LLM JSON and fire `on_field(value)` as soon as `watch_field` closes."""
         client = await self._http()
         payload = self._chat_payload(model, instructions, messages, schema, stream=True, max_tokens=max_tokens)
@@ -331,7 +354,7 @@ class OpenRouterClient:
                             result = on_field(value)
                             if asyncio.iscoroutine(result):
                                 await result
-            text = strip_code_fences("".join(chunks))
+            text = extract_json_object("".join(chunks))
             if not text:
                 raise HTTPException(502, "The conversation model returned an empty reply. Please retry.")
             return text
