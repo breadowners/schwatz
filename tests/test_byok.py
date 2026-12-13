@@ -167,3 +167,22 @@ def test_deepseek_rejects_blank_or_incomplete_replies(monkeypatch, content, fini
     with pytest.raises(HTTPException) as error:
         asyncio.run(byok.generate(KEY_A, byok.DEEPSEEK_PREFIX + "deepseek-flash", False, "Tutor", [], {}))
     assert error.value.status_code == 502
+
+
+@pytest.mark.parametrize("supports_reasoning", [False, True])
+def test_flash_lite_prefers_low_latency_and_only_requests_supported_minimal_reasoning(monkeypatch, supports_reasoning):
+    calls=[]
+    def respond(request):
+        if request.url.path.endswith('/models'):
+            item=model('google/gemini-3.1-flash-lite','0.000001')
+            item['supported_parameters']=['reasoning'] if supports_reasoning else []
+            return httpx.Response(200,json={'data':[item]})
+        body=json.loads(request.content); calls.append(body)
+        assert body['provider']=={'allow_fallbacks':False,'sort':'latency'}
+        assert body['model']=='google/gemini-3.1-flash-lite'
+        if supports_reasoning:assert body['reasoning']=={'effort':'minimal'}
+        else:assert 'reasoning' not in body
+        return httpx.Response(200,json={'choices':[{'message':{'content':'{"reply":"Moien!"}'}}]})
+    transport(monkeypatch,respond)
+    asyncio.run(byok.generate(KEY_A,byok.PREFIX+'google/gemini-3.1-flash-lite',False,'Tutor',[],{}))
+    assert len(calls)==1

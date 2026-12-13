@@ -58,28 +58,3 @@ def test_encoder_mapping_refuses_silent_parameter_loss_or_unsupported_key_bias()
     with pytest.raises(ValueError, match="key bias"):
         map_encoder(source)
 
-
-def test_gpu_failure_retries_original_features_then_keeps_future_turns_on_cpu(monkeypatch):
-    calls = []
-    class FakeMetal:
-        dimensions = {"n_mels": 2, "n_ctx": 2}
-        def __init__(self, path):
-            self.warm = True
-        def encode(self, features):
-            if self.warm:
-                self.warm = False
-                return "warmed"
-            raise RuntimeError("Synthetic GPU failure")
-    monkeypatch.setattr(server, "APPLE_SILICON", True)
-    monkeypatch.delenv("SPEAK_METAL_ENCODER", raising=False)
-    monkeypatch.setattr(sys.modules["metal_encoder"], "MetalEncoder", FakeMetal)
-    engine = server.SpeechEngine()
-    engine.asr = SimpleNamespace(encode=lambda features: calls.append(features) or "cpu-result")
-    engine.enable_metal_encoder()
-    assert engine.encoder_backend == "Metal GPU"
-    features = np.zeros((2, 4))
-    assert engine.asr.encode(features) == "cpu-result"
-    assert engine.encoder_backend == "CPU"
-    assert calls[0] is features
-    assert engine.asr.encode(features) == "cpu-result"
-    assert len(calls) == 2

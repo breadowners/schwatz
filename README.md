@@ -1,39 +1,50 @@
-# Schwätz — Luxembourgish speaking and listening practice
+# Schwätz — Luxembourgish voice conversation partner
 
-A local, phone-friendly web app focused on pronunciation practice and spoken
-conversations. Speech recognition, experimental sound checks and spoken examples
-run on your computer. Conversation replies can use Ollama or supported free
-OpenCode models. This repository contains the application source only.
+A fast, phone-friendly web app for spoken Luxembourgish conversations, powered
+entirely by **OpenRouter APIs** (speech recognition, conversation, and voice) so
+you can host it in the cloud without keeping your laptop running.
+
+- **Speech recognition (STT):** `elevenlabs/scribe-v2` (Luxembourgish `lb`), accepting compressed browser recordings directly
+- **Conversation partner (LLM):** `google/gemini-3.1-flash-lite` by default (streamed with low-latency routing and minimal reasoning; selectable in Settings)
+- **Voice playback (TTS):** `elevenlabs/eleven-v4-turbo` (Luxembourgish `lb`, Alice voice, pipelined in parallel as the reply streams and cached in memory)
+- **Natural conversation flow:** Hands-free voice loop by default; your partner replies immediately and weaves brief corrections naturally in English + Luxembourgish without pausing the conversation.
 
 The project lives at [breadowners/schwatz](https://github.com/breadowners/schwatz).
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and language corrections,
-[SECURITY.md](SECURITY.md) for private vulnerability reporting, and
-[BETA_PLAN.md](BETA_PLAN.md) for the proposed rollout to up to 100 invited testers.
-The public beta and its shared model budget are not deployed yet.
-The owner's next step is [BETA_SETUP.md](BETA_SETUP.md): a model comparison using
-a separate OpenRouter key with a non-resetting spending limit of US$1 or less.
+and [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 
-## Quick start
+## Quick start (local or cloud)
 
-Use Python 3.12, Node/npm for launch shortcuts, and a Mac (Apple Silicon is the
-most tested setup). CPU inference is available on other systems. Choose either
-an installed Ollama conversation model or [OpenCode v2](https://opencode.ai/v2/docs/)
-for the optional online conversation route.
+Only Python 3.12+ and three lightweight packages (`fastapi`, `uvicorn`, `httpx`)
+are required — no local ML models or GPU needed.
 
 ```sh
 git clone https://github.com/breadowners/schwatz.git
 cd schwatz
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements-pronunciation.txt
-.venv/bin/python download_models.py
-.venv/bin/python download_models.py --pronunciation
-npm run dev
+.venv/bin/python -m pip install -r requirements.txt
+OPENROUTER_API_KEY=sk-or-v1-... npm run dev
 ```
 
-Downloads include several gigabytes of models. Review [THIRD_PARTY.md](THIRD_PARTY.md)
-for their separate terms. These are not included in the repository. Open
-**http://localhost:8765** and allow microphone access when you begin practice.
-Sounds practice works without a conversation model.
+Open **http://localhost:8765**, allow microphone access, and tap **Start conversation**.
+
+### Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `OPENROUTER_API_KEY` | Server-side OpenRouter key used for STT, LLM, and TTS (optional if users supply a personal key in Settings) |
+| `SCHWATZ_ACCESS_CODE` | Optional passcode protecting the hosted app (unlocks the device via a 30-day `HttpOnly` cookie) |
+| `SPEAK_MODEL` | Default OpenRouter chat model (default: `google/gemini-3.1-flash-lite`) |
+| `SPEAK_STT_MODEL` | OpenRouter STT model (default: `elevenlabs/scribe-v2`) |
+| `SPEAK_TTS_MODEL` | OpenRouter TTS model (default: `elevenlabs/eleven-v4-turbo`) |
+| `SPEAK_VOICE` | Voice name (default: `alice`) |
+| `SPEAK_ALLOWED_HOSTS` | Comma-separated allowed hostnames (automatically detected on Fly.io, Render, and Railway) |
+
+### Cloud deployment (Docker / Fly.io / Render / Railway / Cloud Run)
+
+A minimal [Dockerfile](Dockerfile) is included (~50 MB image, runs on 256 MB RAM).
+Set `OPENROUTER_API_KEY` and `SCHWATZ_ACCESS_CODE` as secrets on your host, and
+point health checks to `GET /api/health`.
 
 ## Optional private lesson notes
 
@@ -167,6 +178,35 @@ conversation, the app begins loading it while the opening plays, and keeps it
 loaded for up to thirty idle minutes. Recorded conversation turns run sound
 analysis and reply generation together after transcription. Sound evidence can
 appear before the reply and remains available if the conversation request fails.
+
+## API speech with OpenRouter
+
+Open `/#openrouter`, enter your OpenRouter key and connect. **Use API speech**
+is selected on this connection link. Existing local speech remains the default
+when no paid OpenRouter connection is active. The Gemini 3.1 Flash-Lite tutor requests minimal reasoning when supported and
+prioritizes low-latency providers for that exact model. This is a latency preference,
+not a guaranteed response time. The same key supplies conversation,
+recognition and voice; it is held only in tab memory and cleared on refresh.
+
+Recognition uses `elevenlabs/scribe-v2`, with Luxembourgish requested explicitly.
+Spoken examples use `elevenlabs/eleven-v4-turbo` with Luxembourgish and the Alice
+voice. Correction playback is slowed in the browser because this model does not
+publish a speed parameter. Changing speech providers clears the example cache.
+Audio is decoded and limited to one-minute turns in memory, then sent to
+OpenRouter/ElevenLabs. These are paid calls, never automatically retried and never
+silently replaced with another model or local speech. A manual retry may charge
+again if the first response was lost. Account/key spending limits still apply.
+
+Pronunciation analysis remains on the Mac using the actual recording and ZIPA.
+A transcript is not evidence that pronunciation was correct. No Luxembourgish
+quality improvement is claimed until these API outputs have been compared with
+real learner recordings and reviewed by a fluent speaker. Enabling API speech
+still requires this backend to be running; it does not deploy a cloud host.
+Offline travel packs continue to use local, explicitly saved examples.
+
+References: [OpenRouter STT](https://openrouter.ai/docs/guides/overview/multimodal/stt),
+[OpenRouter TTS](https://openrouter.ai/docs/guides/overview/multimodal/tts),
+[ElevenLabs language support](https://elevenlabs.io/docs/help-center/other/what-languages-do-you-support).
 
 ## Bring your own API key
 

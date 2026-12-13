@@ -161,7 +161,9 @@ dialog::backdrop{background:#322d2459;backdrop-filter:blur(3px)}.dialog-heading{
   .phone-practice .message-copy{flex:0 1 auto;min-height:0;overflow:hidden;line-height:1.5;overflow-wrap:anywhere}
   .phone-practice .message-body{font-size:20px;line-height:1.45}
   .phone-practice .message-controls{flex-shrink:0;margin-top:5px;gap:18px}.phone-practice .message-controls .text-button{min-height:30px}
-  .phone-practice .message.user,.phone-practice .wording-feedback,.phone-practice .panel-footer{display:none}
+  .phone-practice .message.user,.phone-practice .panel-footer{display:none}
+.phone-practice .wording-feedback{margin-top:8px;padding-top:8px;font-size:12px}
+.phone-practice .better-sentence{font-size:15px;margin:4px 0}
   .phone-practice .speaking-dock{flex-shrink:0;margin:0;padding:0;border-top:0}
   .phone-practice .mic-button{height:60px;width:60px;flex-basis:60px;border-radius:20px}.phone-practice .mic-button svg{width:25px;height:25px}
   .phone-practice .mic-control{gap:9px}.phone-practice .mic-control strong{font-size:12px}.phone-practice .mic-control>div>span{display:none}
@@ -227,6 +229,18 @@ dialog::backdrop{background:#322d2459;backdrop-filter:blur(3px)}.dialog-heading{
 .sound-status p{margin:0;font-size:12px;line-height:1.45}
 .sound-status .text-button{font-size:11px;min-height:28px}
 .practice-panel:has(#coach-panel:not([hidden])) #sound-status{display:none}
+#access-code{width:100%;background:var(--white);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px}
+.error-inline{color:#a44634;font-size:13px;margin:10px 0 0}
+.summary-corrections{margin:16px 0 22px;padding:16px 18px;background:var(--white);border:1px solid var(--line);border-radius:16px}
+.summary-corrections h3{margin:0 0 10px;font-size:13px;font-weight:650;color:var(--muted)}
+.summary-correction-item{padding:10px 0;border-top:1px solid var(--line)}
+.summary-correction-item:first-of-type{border-top:0;padding-top:0}
+.summary-correction-item .better-sentence{font-size:16px;font-weight:600;margin:2px 0 4px}
+.summary-correction-item p{margin:0 0 4px;font-size:13px;color:var(--muted)}
+.word-diff{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:15px}
+.word-diff .word-ok{color:#355744;background:#e4efe8;padding:2px 8px;border-radius:8px}
+.word-diff .word-miss{color:#a44634;background:#f4e4df;padding:2px 8px;border-radius:8px}
+.message.assistant.streaming .message-body{opacity:.85}
 @media(max-width:600px){
  .phone-practice .practice-panel:has(#coach-panel:not([hidden])){--mascot-width:130px;--mascot-height:105px;--practice-card-max:max(240px,calc(var(--practice-height,100dvh) - 340px - var(--practice-safe-top) - var(--practice-safe-bottom)))}
  .phone-practice .practice-panel:has(#sound-status:not([hidden])){gap:10px;--mascot-width:150px;--mascot-height:121px}

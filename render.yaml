@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: schwatz
+    runtime: docker
+    region: frankfurt
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: SCHWATZ_ACCESS_CODE
+        sync: false
+      - key: SPEAK_MODEL
+        value: google/gemini-3.1-flash-lite

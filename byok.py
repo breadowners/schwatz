@@ -81,6 +81,11 @@ async def generate(key, model, free_only, instructions, messages, schema):
         prompt = instructions + "\nReturn JSON only. Schema:\n" + json.dumps(schema)
         payload = {"model": selected, "messages": [{"role": "system", "content": prompt}] + messages,
                    "stream": False, "max_tokens": 800, "provider": {"allow_fallbacks": False}}
+        if selected == "google/gemini-3.1-flash-lite":
+            # Keep the tutor model fixed while preferring a responsive provider.
+            payload["provider"]["sort"] = "latency"
+            if "reasoning" in metadata.get("supported_parameters", []):
+                payload["reasoning"] = {"effort": "minimal"}
         if "response_format" in metadata.get("supported_parameters", []):
             payload["response_format"] = {"type": "json_object"}
         response = await client.post("chat/completions", json=payload)

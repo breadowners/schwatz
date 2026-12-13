@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f5f2ec">
-  <meta name="description" content="Luxembourgish speaking practice, with spoken corrections.">
+  <meta name="description" content="Luxembourgish voice conversation partner.">
   <title>Schwätz · Luxembourgish</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/style.css?v=27">
-  <script type="module" src="/app.js?v=27"></script>
+  <link rel="stylesheet" href="/style.css?v=29">
+  <script type="module" src="/app.js?v=29"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -45,11 +45,11 @@
             </div>
             <div class="speech-side">
               <img id="practice-picture" class="practice-picture" alt="Practice illustration: describe the park scene in your own words." hidden>
-              <div id="welcome" class="welcome"><span class="daily-caption">Chosen for you · <span id="daily-topic"></span></span><span class="greeting" lang="lb">Moien!</span><p id="mission" class="mission"></p><button id="start-button" class="primary-button">Start today’s practice<span data-icon="arrow"></span></button><p id="welcome-footnote" class="welcome-footnote" hidden></p></div>
+              <div id="welcome" class="welcome"><span class="daily-caption">Chosen for you · <span id="daily-topic"></span></span><span class="greeting" lang="lb">Moien!</span><p id="mission" class="mission"></p><button id="start-button" class="primary-button">Start conversation<span data-icon="arrow"></span></button><p id="welcome-footnote" class="welcome-footnote" hidden></p></div>
               <div id="conversation" class="conversation" aria-live="polite" aria-relevant="additions" hidden></div>
             </div>
           </div>
-          <section id="conversation-summary" class="conversation-summary" hidden><h2>Nice practice.</h2><p id="conversation-count"></p><button id="new-conversation-button" class="primary-button">Next practice</button></section>
+          <section id="conversation-summary" class="conversation-summary" hidden><h2>Nice conversation.</h2><p id="conversation-count"></p><div id="summary-corrections" class="summary-corrections" hidden></div><button id="new-conversation-button" class="primary-button">Next topic</button></section>
           <details id="conversation-history" class="conversation-history" hidden><summary>Conversation history</summary><div id="conversation-history-list"></div></details>
           <section id="listening-panel" class="listening-panel" aria-label="Listening practice" hidden>
             <p id="listening-status" role="status">Loading audio…</p>
@@ -82,15 +82,6 @@
             <div id="repeat-result" aria-live="polite"></div>
             </div>
           </div>
-          <section id="coach-panel" class="coach-panel" aria-label="Spoken correction" aria-live="polite" hidden>
-            <div id="coach-copy" class="practice-copy">
-            <span id="coach-kind" class="field-label">Correction</span><p id="coach-original" class="coach-original"></p><span class="field-label">Say this</span><h2 id="coach-target"></h2><p id="coach-explanation"></p>
-            <section id="coach-attempt" class="coach-attempt" aria-label="Feedback on your attempt" role="status" hidden><h3>Your attempt</h3><p id="coach-heard"></p><p id="coach-wording-result"></p><p id="coach-result" class="coach-result"></p></section>
-            </div>
-            <div class="coach-actions"><button id="coach-continue" class="primary-button">Continue</button><button id="coach-listen" class="secondary-button"><span data-icon="volume"></span>Replay</button></div>
-            <p id="coach-practice-note" class="coach-practice-note">Try it with the mic, or continue.</p>
-          </section>
-          <div id="sound-status" class="sound-status" role="status" hidden><p id="sound-status-summary"></p><button id="sound-example" class="text-button">Hear example</button></div>
           <div id="transcript-check" class="transcript-check" hidden><label for="heard-text">Check the transcript</label><textarea id="heard-text" rows="2"></textarea><button id="send-transcript" class="primary-button">Send reply</button></div>
           <div id="error-box" class="error-box" role="alert" hidden><span id="error-text"></span><button id="retry-button" class="text-button" hidden>Retry reply</button><button id="retry-recording-button" class="text-button" hidden>Retry recording</button></div>
           <div class="speaking-dock" id="speaking-dock" hidden>
@@ -98,38 +89,41 @@
             <div class="dock-helpers"><button id="hint-button" class="text-button">Hint</button><button id="type-button" class="text-button">Type</button><span id="audio-actions" hidden><button id="my-audio-button" class="text-button">My recording</button></span></div>
             <div id="type-panel" class="type-panel" hidden><label class="sr-only" for="typed-text">Your reply in Luxembourgish</label><textarea id="typed-text" placeholder="Your reply in Luxembourgish…" rows="2"></textarea><button id="send-typed" class="secondary-button">Send</button></div>
           </div>
-          <div class="panel-footer"><a class="text-button" href="/travel.html">Travel downloads</a><span id="runtime-label" class="sr-only">Local · A2.1</span><button id="export-button" class="text-button" hidden>Save conversation<span data-icon="arrow"></span></button></div>
+          <div class="panel-footer"><a class="text-button" href="/travel.html">Travel downloads</a><span id="runtime-label" class="sr-only">OpenRouter API</span><button id="export-button" class="text-button" hidden>Save conversation<span data-icon="arrow"></span></button></div>
         </section>
       </div>
     </main>
   </div>
   <dialog id="settings-dialog">
     <div class="dialog-heading"><h2>Settings</h2><button class="icon-button close-dialog" aria-label="Close settings"><span data-icon="close"></span></button></div>
-    <p><a href="/travel.html">Download practice for travel</a> · Listen and study on your phone without a connection.</p>
+    <p><a href="/travel.html">Download practice for travel</a> · Listen and study offline.</p>
     <label class="field-label" for="model-select">Conversation model</label><select id="model-select"></select>
-    <p id="model-detail" class="dialog-intro" aria-live="polite">Checking conversation models…</p>
-    <details id="own-key-section" class="own-key">
-      <summary>Use your own API key</summary>
-      <label class="field-label" for="provider-select">Provider</label><select id="provider-select"><option value="openrouter">OpenRouter · free or paid models</option><option value="deepseek">DeepSeek direct · China · paid API</option></select>
-      <p class="dialog-intro" id="provider-help">The key stays in this tab's memory and passes through the Mac to your selected provider. It is not saved. Only transcripts and selected study context go to the provider; audio is processed on the Mac.</p>
-      <p id="provider-note" class="dialog-intro"></p>
-      <p class="dialog-intro"><a id="provider-key-link" href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">Get a provider API key</a></p>
-      <label class="field-label" for="provider-key">Provider API key</label>
-      <input id="provider-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your API key">
-      <label id="free-models-row" class="setting-row"><span>Free models only<small>Turning this off allows models that charge your OpenRouter account.</small></span><input id="free-models-only" type="checkbox" checked></label>
-      <label id="deepseek-paid-row" class="setting-row" hidden><span>Allow paid DeepSeek API usage<small>Replies charge your DeepSeek account. The app does not impose a spending cap.</small></span><input id="allow-deepseek-paid" type="checkbox"></label>
-      <div class="key-actions"><button id="connect-key" class="secondary-button">Connect</button><button id="disconnect-key" class="text-button" hidden>Disconnect</button></div>
-      <p id="key-status" class="dialog-intro" role="status">No personal key connected. OpenCode promotional free access is separate and is not unlocked by pasting a key here.</p>
-    </details>
+    <p id="model-detail" class="dialog-intro" aria-live="polite">Connecting to OpenRouter…</p>
+    <label class="setting-row"><span>Hands-free conversation<small>Automatically listen again after your partner finishes speaking.</small></span><input id="hands-free" type="checkbox" checked></label>
     <label class="setting-row"><span>Read replies aloud</span><input id="auto-speak" type="checkbox" checked></label>
-    <label class="setting-row"><span>Read corrections aloud<small>Listen, then continue or record an optional attempt for feedback.</small></span><input id="spoken-corrections" type="checkbox" checked></label>
-    <label class="setting-row"><span>Slower conversation voice</span><input id="slow-voice" type="checkbox"></label>
+    <label class="setting-row"><span>Slower voice</span><input id="slow-voice" type="checkbox"></label>
     <label class="setting-row"><span>Show English translations</span><input id="show-translations" type="checkbox"></label>
-    <label class="setting-row"><span>Check transcript before sending</span><input id="check-transcript" type="checkbox"></label>
     <label class="setting-row"><span>Finish after a pause</span><input id="auto-stop" type="checkbox" checked></label>
-    <label class="setting-row" for="pause-duration"><span>Pause before sending</span><select id="pause-duration"><option value="1200">1.2 s · quicker</option><option value="2000">2 s · more time</option><option value="3000">3 s · longer pauses</option></select></label>
-    <label class="setting-row"><span>Hands-free conversation<small>Listen after replies and examples. Resume after a repeat with no clear sound mismatch.</small></span><input id="hands-free" type="checkbox"></label>
-    <details class="setup-status"><summary>Models &amp; sound feedback</summary><p id="setup-detail">Checking models…</p><p>The conversation model corrects wording from the transcript. ZIPA checks recorded sounds against a university dictionary. Sound tips are experimental; a match is not a pronunciation grade.</p><p id="audio-processing-note">Examples use synthetic Luxembourgish audio. Your teacher and <a href="https://lod.lu/" target="_blank" rel="noreferrer">LOD</a> are the reference when they differ. Audio is processed locally with either conversation model.</p></details>
+    <label class="setting-row" for="pause-duration"><span>Pause before sending</span><select id="pause-duration"><option value="1000">1.0 s · snappy</option><option value="1200" selected>1.2 s · natural</option><option value="2000">2.0 s · more time</option><option value="3000">3.0 s · longer pauses</option></select></label>
+    <label class="setting-row"><span>Check transcript before sending</span><input id="check-transcript" type="checkbox"></label>
+    <details id="own-key-section" class="own-key">
+      <summary>Personal OpenRouter API key (optional)</summary>
+      <p class="dialog-intro">Only needed if the server does not have an OpenRouter key configured. Held in this tab's memory only and cleared on refresh.</p>
+      <p class="dialog-intro"><a href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">Get an OpenRouter API key</a></p>
+      <label class="field-label" for="provider-key">OpenRouter API key</label>
+      <input id="provider-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-or-v1-…">
+      <div class="key-actions"><button id="connect-key" class="secondary-button">Connect</button><button id="disconnect-key" class="text-button" hidden>Disconnect</button></div>
+      <p id="key-status" class="dialog-intro" role="status"></p>
+    </details>
+    <details class="setup-status"><summary>API models &amp; privacy</summary><p id="setup-detail">Checking status…</p><p>Speech recognition, conversation replies and voice playback all run through OpenRouter APIs. Recordings and transcripts are not saved on the server.</p></details>
+  </dialog>
+  <dialog id="auth-dialog">
+    <div class="dialog-heading"><h2>Unlock Schwätz</h2></div>
+    <p class="dialog-intro">Enter the access passcode to start practicing. This device will stay unlocked for 30 days.</p>
+    <label class="field-label" for="access-code">Passcode</label>
+    <input id="access-code" type="password" autocomplete="current-password" placeholder="Enter passcode">
+    <p id="auth-error" class="error-inline" role="alert" hidden></p>
+    <div class="key-actions"><button id="unlock-button" class="primary-button">Unlock</button></div>
   </dialog>
   <dialog id="source-dialog"><div class="dialog-heading"><h2>Lesson source</h2><button class="icon-button close-dialog" aria-label="Close lesson source"><span data-icon="close"></span></button></div><p id="source-path" class="dialog-intro"></p><pre id="source-text"></pre><p class="audio-note">Generated practice. Your original notes and course files are preserved.</p></dialog>
   <dialog id="hint-dialog"><div class="dialog-heading"><h2>A little hint</h2><button class="icon-button close-dialog" aria-label="Close hint"><span data-icon="close"></span></button></div><p id="hint-text"></p></dialog>

@@ -4,105 +4,86 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
-const player = source.slice(source.indexOf('async function playReply('), source.indexOf('function correctionsFor('));
+const slice = source.slice(source.indexOf('async function playAudioBlob('), source.indexOf('async function startSession('));
 
-function harness() {
-  const calls = [], audios = [], errors = [];
-  const state = { generation: 0, recording: false, pendingReply: false, coach: { target: 'Brout' }, userGesture: true };
+function harness(playImpl = async () => {}) {
   const elements = new Map();
-  const context = {
-    state, AbortController, document: { hidden: false },
-    $: id => { if (!elements.has(id)) elements.set(id, { checked: false }); return elements.get(id); },
-    setBusy(value) { state.busy = value; }, stopAudio() { state.playing = null; },
-    microphoneReady: () => true,
-    showError: message => errors.push(message),
-    clearError() { errors.length = 0; },
-    startRecording() { calls.push('microphone'); },
-    api: async (path, options) => { calls.push({path, body: JSON.parse(options.body)}); return {blob: async () => 'wav'}; },
-    URL: {createObjectURL: () => 'blob:example'},
-    Audio: class { constructor(url) { this.url = url; audios.push(this); } async play() {} },
+  const $ = id => {
+    if (!elements.has(id)) elements.set(id, { checked: false, disabled: false, textContent: '' });
+    return elements.get(id);
   };
-  context.$('hands-free').checked = true;
-  vm.createContext(context); vm.runInContext(player, context);
-  return { context, state, elements, calls, audios, errors };
+  $('auto-speak').checked = true;
+  $('hands-free').checked = true;
+  $('slow-voice').checked = false;
+
+  const players = [], errors = [], events = [];
+  class FakeAudio {
+    constructor() { players.push(this); this.playbackRate = 1; }
+    pause() { this.paused = true; }
+    play() { return playImpl(this); }
+  }
+
+  const state = {
+    generation: 1, recording: false, pendingReply: false, finished: false,
+    userGesture: true, speechAudio: null, speechClip: null, playing: null,
+    audioURL: null, controller: null, character: { speak() {}, stop() {} },
+  };
+
+  const context = vm.createContext({
+    state, $, Audio: FakeAudio, AbortController,
+    URL: { createObjectURL: () => 'blob:audio', revokeObjectURL() {} },
+    document: { hidden: false },
+    stopAudio() { state.playing = null; },
+    setBusy(busy, label) { events.push({ busy, label }); },
+    clearError() {},
+    showError(msg) { errors.push(msg); },
+    microphoneReady: () => true,
+    startRecording() { events.push('startRecording'); },
+    api: async (path, opts) => {
+      events.push({ fetch: path, body: JSON.parse(opts.body) });
+      return { blob: async () => new Blob(['mp3'], { type: 'audio/mpeg' }) };
+    },
+  });
+  vm.runInContext(slice, context);
+  return { state, $, players, errors, events, context };
 }
 
-test('correction audio uses the target and slower voice even when ordinary replies are muted', async () => {
+test('playAudioBlob plays audio and automatically starts listening in hands-free mode', async () => {
   const h = harness();
-  await h.context.playReply('Brout', false, true);
-  assert.equal(h.calls[0].path, '/api/speak');
-  assert.equal(h.calls[0].body.text, 'Brout'); assert.equal(h.calls[0].body.slow, true);
-  assert.equal(h.audios.length, 1); assert.equal(h.state.busy, true);
-  h.audios[0].onended(); assert.equal(h.state.busy, false);
-  assert.equal(h.calls.includes('microphone'), true);
+  await h.context.playAudioBlob(new Blob(['mp3']), 'speak:Moien!', true, false);
+  assert.equal(h.players.length, 1);
+  assert.equal(h.players[0].playbackRate, 1.0);
+  h.players[0].onended();
+  assert.ok(h.events.includes('startRecording'));
 });
 
-test('correction playback waits for a tap when hands-free is off or the phrase is too long', async () => {
-  for (const longPhrase of [false, true]) {
-    const h = harness();
-    h.context.$('hands-free').checked = longPhrase;
-    if (longPhrase) h.state.coach.target = 'a'.repeat(301);
-    await h.context.playReply(h.state.coach.target, false, true);
-    h.audios[0].onended();
-    assert.equal(h.calls.includes('microphone'), false);
-  }
-});
-
-test('reset while correction audio is being generated prevents stale playback', async () => {
-  const h = harness(); let resolve;
-  h.context.api = () => new Promise(yes => { resolve = yes; });
-  const playback = h.context.playReply('Moien.', false, true);
-  h.state.generation++;
-  resolve({blob: async () => 'wav'}); await playback;
-  assert.equal(h.audios.length, 0);
-});
-
-test('browser autoplay refusal points to Listen and leaves the correction available', async () => {
+test('slow voice reduces playbackRate to 0.85 without re-fetching TTS', async () => {
   const h = harness();
-  h.context.Audio = class { async play() { const error = new Error(); error.name = 'NotAllowedError'; throw error; } };
-  await h.context.playReply('Moien.', false, true);
-  assert.match(h.errors[0], /Tap Listen/); assert.equal(h.state.busy, false);
-  assert.equal(h.state.coach.target, 'Brout');
+  h.$('slow-voice').checked = true;
+  await h.context.playText('Moien!', false, false);
+  await h.context.playText('Moien!', false, true);
+  assert.equal(h.events.filter(e => e.fetch === '/api/speak').length, 1);
+  assert.equal(h.players[0].playbackRate, 0.85);
 });
 
-test('sound correction can speak while the independent tutor request is pending', async () => {
-  const h = harness(); h.state.pendingReply = true;
-  await h.context.playReply('Brout', false, true);
-  assert.equal(h.audios.length, 1);
-  assert.equal(h.calls[0].path, '/api/speak');
-  assert.equal(h.state.pendingReply, true);
+test('autoplay block surfaces clear Replay hint and preserves cached clip', async () => {
+  const h = harness(async () => {
+    const err = new Error('blocked');
+    err.name = 'NotAllowedError';
+    throw err;
+  });
+  await h.context.playAudioBlob(new Blob(['mp3']), 'speak:Moien!', true);
+  assert.equal(h.errors.length, 1);
+  assert.match(h.errors[0], /Replay/i);
+  assert.equal(h.state.speechClip.key, 'speak:Moien!');
 });
 
-test('a blocked clip can replay synchronously on a tap and later replies reuse the permitted player', async () => {
+test('stale generation after reset does not start playback', async () => {
   const h = harness();
-  let permitted = false, attempts = 0;
-  h.context.Audio = class {
-    constructor() { h.audios.push(this); }
-    async play() {
-      attempts++;
-      if (!permitted) { const error = new Error(); error.name = 'NotAllowedError'; throw error; }
-    }
+  h.context.api = async () => {
+    h.state.generation++;
+    return { blob: async () => new Blob(['mp3']) };
   };
-  await h.context.playReply('Moien.', false, true);
-  assert.equal(attempts, 1);
-  assert.equal(h.state.playing, null, 'a rejected player must not appear to be speaking');
-  permitted = true;
-  const replay = h.context.playReply('Moien.', false, true);
-  assert.equal(attempts, 2, 'play must be called before leaving the tap handler');
-  await replay;
-  assert.equal(h.errors.length, 0, 'successful manual playback clears the autoplay message');
-  assert.equal(h.calls.filter(c => c.path === '/api/speak').length, 1, 'reuse the ready clip');
-  await h.context.playReply('Merci.', false, true);
-  assert.equal(h.audios.length, 1, 'keep the same element for subsequent automatic replies');
-  assert.equal(attempts, 3);
-});
-
-test('changing voice speed generates a new clip instead of replaying the old speed', async () => {
-  const h = harness();
-  await h.context.playReply('Moien.', false);
-  h.context.$('slow-voice').checked = true;
-  await h.context.playReply('Moien.', false);
-  const requests = h.calls.filter(c => c.path === '/api/speak');
-  assert.deepEqual(requests.map(c => c.body.slow), [false, true]);
-  assert.equal(h.audios.length, 1);
+  await h.context.playText('Moien!', true);
+  assert.equal(h.players.length, 0);
 });
