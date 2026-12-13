@@ -142,60 +142,61 @@ dialog::backdrop{background:#322d2459;backdrop-filter:blur(3px)}.dialog-heading{
 .conversation-finished .text-pages{display:none!important}
 #coach-copy>p{font-size:13px;color:#6c614a;margin:8px 0 16px}
 @media(max-width:600px){
-  body.phone-practice{height:var(--practice-height,100dvh);overflow:hidden;overscroll-behavior:none;--practice-safe-top:env(safe-area-inset-top,0px);--practice-safe-bottom:env(safe-area-inset-bottom,0px);--mascot-width:clamp(170px,min(68vw,calc(var(--practice-height,100dvh)*.31)),280px);--mascot-height:calc(var(--mascot-width)*.80435);--practice-card-max:max(124px,calc(var(--practice-height,100dvh) - var(--mascot-height) - 328px - var(--practice-safe-top) - var(--practice-safe-bottom)))}
-  .phone-practice .app-shell{height:var(--practice-height,100dvh);display:flex;flex-direction:column;overflow:hidden;padding:var(--practice-safe-top) 18px max(8px,var(--practice-safe-bottom))}
-  .phone-practice .topbar{height:54px;flex:0 0 54px}.phone-practice .brand{font-size:23px}
+  body.phone-practice{height:var(--practice-height,100dvh);overflow:hidden;overscroll-behavior:none;--practice-safe-top:env(safe-area-inset-top,0px);--practice-safe-bottom:env(safe-area-inset-bottom,0px)}
+  .phone-practice .app-shell{height:var(--practice-height,100dvh);display:flex;flex-direction:column;overflow:hidden;padding:var(--practice-safe-top) 14px max(10px,var(--practice-safe-bottom))}
+  .phone-practice .topbar{height:46px;flex:0 0 46px}.phone-practice .brand{font-size:22px}.phone-practice .brand img{width:28px;height:28px}
   .phone-practice main,.phone-practice .workspace{display:flex;flex-direction:column;flex:1;min-height:0}
-  .phone-practice .mode-tabs{flex-shrink:0;margin:0 0 8px;padding:3px;border-radius:13px}.phone-practice .mode-tab{min-height:36px;padding:6px 9px;border-radius:9px}
-  .phone-practice .topic-bar{flex:0 0 46px;min-height:46px;margin:0 0 6px;gap:6px}
-  .phone-practice .conversation-options select{min-height:42px;padding:9px 8px;font-size:13px}.phone-practice .topic-actions .icon-button{width:30px;height:36px}.phone-practice .finish-button{padding:4px 9px;min-height:36px}
-  .phone-practice .practice-panel{flex:1;min-height:0;justify-content:center;gap:16px}
-  .phone-practice .character-stage{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:14px;padding:0}
-  .phone-practice .character-side{flex:0 0 var(--mascot-height);height:var(--mascot-height);width:var(--mascot-width);max-width:none;min-height:var(--mascot-height);justify-content:center;margin:0 auto}
+  .phone-practice .mode-tabs{flex-shrink:0;margin:0 0 8px;padding:3px;border-radius:13px}.phone-practice .mode-tab{min-height:36px;padding:6px 10px;border-radius:9px;font-size:13px}
+  .phone-practice .topic-bar{flex:0 0 auto;min-height:40px;margin:0 0 8px;gap:6px}
+  .phone-practice .conversation-options select{min-height:38px;padding:7px 10px;font-size:13px;border-radius:11px}
+  .phone-practice .topic-actions{gap:2px}.phone-practice .topic-actions .icon-button{width:34px;height:36px}.phone-practice .finish-button{padding:4px 10px;min-height:36px;font-size:12px}
+  .phone-practice .practice-panel{flex:1;min-height:0;justify-content:space-between;gap:10px}
+  .phone-practice .character-stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:0;overflow:hidden}
+  /* Welcome state: balanced mascot + roomy card */
+  .phone-practice .character-side{flex:0 0 auto;height:116px;width:144px;max-width:none;min-height:0;justify-content:center;margin:0 auto}
   .phone-practice .bread-character{height:100%;width:100%;aspect-ratio:auto;max-height:none;max-width:none}
   .phone-practice .bread-portrait{height:100%;width:100%}
-  .phone-practice .character-status{right:-42px;bottom:20%;font-size:10px}
-  .phone-practice .speech-side{height:auto;flex:0 1 auto;min-height:0;display:flex;flex-direction:column;width:100%}
-  .phone-practice .welcome{margin:0;padding:17px 20px}.phone-practice .greeting{font-size:25px}.phone-practice .mission{font-size:13px;line-height:1.55;margin:8px 0 15px}
-  .phone-practice .conversation{height:auto;min-height:0;display:flex;flex-direction:column}
-  .phone-practice .message.assistant{flex:0 1 auto;min-height:0;max-height:var(--practice-card-max);display:flex;flex-direction:column;padding:16px 19px;margin:0}
-  .phone-practice .message-copy{flex:0 1 auto;min-height:0;overflow:hidden;line-height:1.5;overflow-wrap:anywhere}
-  .phone-practice .message-body{font-size:20px;line-height:1.45}
-  .phone-practice .message-controls{flex-shrink:0;margin-top:5px;gap:18px}.phone-practice .message-controls .text-button{min-height:30px}
-  .phone-practice .message.user,.phone-practice .panel-footer{display:none}
-.phone-practice .wording-feedback{margin-top:8px;padding-top:8px;font-size:12px}
-.phone-practice .better-sentence{font-size:15px;margin:4px 0}
-  .phone-practice .speaking-dock{flex-shrink:0;margin:0;padding:0;border-top:0}
-  .phone-practice .mic-button{height:60px;width:60px;flex-basis:60px;border-radius:20px}.phone-practice .mic-button svg{width:25px;height:25px}
-  .phone-practice .mic-control{gap:9px}.phone-practice .mic-control strong{font-size:12px}.phone-practice .mic-control>div>span{display:none}
-  .phone-practice .dock-helpers{margin:2px 0 0;gap:26px}.phone-practice .dock-helpers .text-button{min-height:32px;font-size:11px}
-  .phone-practice .record-clock{top:20px}.phone-practice .type-panel{margin-top:5px;gap:8px}.phone-practice .type-panel textarea{min-height:48px;max-height:70px;padding:9px}
-  .phone-practice .practice-panel:has(#type-panel:not([hidden])){--practice-card-max:max(100px,calc(var(--practice-height,100dvh) - 340px - var(--practice-safe-top) - var(--practice-safe-bottom)))}
+  .phone-practice .character-status{right:-46px;bottom:16%;font-size:10px}
+  /* Active conversation: compact mascot so reply + correction get full space */
+  .phone-practice .character-stage:has(#conversation:not([hidden])){justify-content:flex-start;gap:8px}
+  .phone-practice .character-stage:has(#conversation:not([hidden])) .character-side{height:72px;width:90px}
+  .phone-practice .character-stage:has(#conversation:not([hidden])) .character-status{right:-56px;bottom:24%}
+  .phone-practice .speech-side{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;width:100%;overflow:hidden}
+  .phone-practice .character-stage:has(#conversation:not([hidden])) .speech-side{flex:1 1 auto}
+  .phone-practice .welcome{margin:0;padding:18px 18px;border-radius:20px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .phone-practice .welcome:before,.phone-practice .message.assistant:before{display:none}
+  .phone-practice .greeting{font-size:24px}.phone-practice .mission{font-size:13px;line-height:1.55;margin:8px 0 16px}
+  .phone-practice .conversation{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .phone-practice .message.user{display:block;flex:0 0 auto;padding:0 6px;margin:0;text-align:right}
+  .phone-practice .message.user .message-body{font-size:12px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .phone-practice .message.assistant{flex:0 1 auto;min-height:0;max-height:100%;display:flex;flex-direction:column;padding:15px 16px;margin:0;border-radius:18px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+  .phone-practice .message-copy{flex:0 0 auto;overflow:visible;line-height:1.5;overflow-wrap:anywhere}
+  .phone-practice .text-pages{display:none!important}
+  .phone-practice .message-body{font-size:17px;line-height:1.48;letter-spacing:-.2px}
+  .phone-practice .translation{font-size:13px;line-height:1.45;margin-top:8px}
+  .phone-practice .message-controls{flex-shrink:0;margin-top:10px;gap:16px}.phone-practice .message-controls .text-button{min-height:30px;font-size:12px}
+  .phone-practice .wording-feedback{flex-shrink:0;margin-top:10px;padding-top:10px;font-size:13px;line-height:1.45}
+  .phone-practice .better-sentence{font-size:15px;font-weight:600;margin:4px 0}
+  .phone-practice .panel-footer{display:none}
+  .phone-practice .speaking-dock{flex-shrink:0;margin:0;padding:4px 0 0;border-top:0}
+  .phone-practice .mic-button{height:58px;width:58px;flex-basis:58px;border-radius:19px}.phone-practice .mic-button svg{width:24px;height:24px}
+  .phone-practice .mic-control{gap:7px}.phone-practice .mic-control strong{font-size:12px}.phone-practice .mic-control>div>span{display:none}
+  .phone-practice .dock-helpers{margin:2px 0 0;gap:24px}.phone-practice .dock-helpers .text-button{min-height:30px;font-size:12px}
+  .phone-practice .record-clock{top:19px}.phone-practice .type-panel{margin-top:6px;gap:8px}.phone-practice .type-panel textarea{min-height:46px;max-height:74px;padding:9px}
   .phone-practice .practice-panel:has(#type-panel:not([hidden])) .character-side{display:none}
-  .phone-practice .practice-panel:has(#coach-panel:not([hidden])) .character-stage{flex:0 0 var(--mascot-height);justify-content:center}
-  .phone-practice .practice-panel:has(#coach-panel:not([hidden])) .speech-side{display:none}
-  .phone-practice .coach-panel{flex:0 1 auto;min-height:0;max-height:var(--practice-card-max);display:flex;flex-direction:column;padding:16px 18px;margin:0;border-radius:18px}
-  .phone-practice .practice-copy{flex:0 1 auto;min-height:0;overflow:hidden;line-height:1.5;overflow-wrap:anywhere}
-  .phone-practice .coach-panel h2{font-size:20px;margin:0 0 6px}.phone-practice #coach-copy>p{font-size:13px;line-height:1.55;margin:6px 0}
-  .phone-practice .coach-actions{flex-shrink:0;margin-top:8px;gap:10px}.phone-practice .coach-actions .primary-button,.phone-practice .coach-actions .secondary-button{min-height:44px;padding:8px 14px}
-  .phone-practice .coach-practice-note{display:none}.phone-practice .coach-attempt{padding:12px;margin-top:14px}.phone-practice .coach-attempt p{font-size:12px}
   .phone-practice .practice-panel:has(#transcript-check:not([hidden])) .character-stage,.phone-practice .practice-panel:has(#transcript-check:not([hidden])) .speaking-dock{display:none}
   .phone-practice .transcript-check{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;margin:12px 0}.phone-practice .transcript-check textarea{height:120px;max-height:40%;min-height:55px}
-  .phone-practice .error-box{flex-shrink:0;margin:0 0 8px;padding:10px 12px;font-size:12px}
-  .phone-practice .character-stage[data-mode=repeat]{flex:0 0 74px;display:flex;justify-content:center;padding:0}
-  .phone-practice .character-stage[data-mode=repeat] .character-side{flex-basis:74px;width:74px;height:74px;min-height:74px}
-  .phone-practice .repeat-panel{display:flex;flex-direction:column;flex:1;min-height:0}
-  .phone-practice .repeat-card{padding:12px 0}.phone-practice .repeat-card h2{font-size:28px}.phone-practice .repeat-card>p{margin:6px 0 12px}
-  .phone-practice .repeat-nav{padding:4px 0}.phone-practice .custom-phrase{margin:10px 0}.phone-practice .custom-phrase summary{font-size:11px}
+  .phone-practice .error-box{flex-shrink:0;margin:0;padding:10px 12px;font-size:12px}
   .phone-practice.keyboard-open .topbar,.phone-practice.keyboard-open .mode-tabs{display:none}
 }
-@media(max-width:600px) and (max-height:650px){
-  .phone-practice .topbar{height:46px;flex-basis:46px}.phone-practice .brand{font-size:21px}
-  .phone-practice .mode-tab{min-height:32px;font-size:12px}.phone-practice .mode-tab svg{height:16px;width:16px}
-  .phone-practice .practice-panel{gap:12px}.phone-practice .character-stage{gap:10px}
-  .phone-practice .welcome{padding:14px 17px}.phone-practice .greeting{font-size:22px}.phone-practice .mission{font-size:12px;margin:6px 0 12px}
-  .phone-practice .message.assistant{padding:13px 16px}.phone-practice .message-body{font-size:18px}
-  .phone-practice .mic-button{height:52px;width:52px;flex-basis:52px;border-radius:18px}.phone-practice .mic-control{gap:7px}
+@media(max-width:600px) and (max-height:660px){
+  .phone-practice .topbar{height:40px;flex-basis:40px}.phone-practice .brand{font-size:20px}
+  .phone-practice .mode-tab{min-height:32px;font-size:12px}.phone-practice .mode-tab svg{height:15px;width:15px}
+  .phone-practice .character-side{height:92px;width:114px}
+  .phone-practice .character-stage:has(#conversation:not([hidden])) .character-side{height:58px;width:72px}
+  .phone-practice .welcome{padding:14px 16px}.phone-practice .greeting{font-size:21px}.phone-practice .mission{font-size:12px;margin:6px 0 12px}
+  .phone-practice .message.assistant{padding:13px 14px}.phone-practice .message-body{font-size:16px}
+  .phone-practice .mic-button{height:52px;width:52px;flex-basis:52px;border-radius:17px}.phone-practice .mic-control{gap:5px}
 }
 
 .daily-caption{display:block;font-size:12px;color:var(--muted);margin-bottom:12px}
