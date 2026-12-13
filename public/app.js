@@ -59,8 +59,8 @@ try {
   const saved = JSON.parse(localStorage.getItem('schwatz-settings') || '{}');
   optionIds.forEach(id => {
     if (typeof saved[id] === 'boolean') {
-      // Reset older hands-free default to tap-to-speak unless explicitly chosen in v3+.
-      if (id === 'hands-free' && (saved.settingsVersion || 0) < 3) return;
+      // Reset older hands-free / auto-stop defaults unless explicitly chosen in v4+.
+      if ((id === 'hands-free' || id === 'auto-stop') && (saved.settingsVersion || 0) < 4) return;
       $(id).checked = saved[id];
     }
   });
@@ -79,12 +79,15 @@ function saveSettings() {
       ...Object.fromEntries(optionIds.map(id => [id, $(id).checked])),
       model: savedModel,
       pauseMs: Number($('pause-duration').value) || 2000,
-      settingsVersion: 3,
+      settingsVersion: 4,
     }));
   } catch {}
 }
 
-optionIds.forEach(id => $(id).addEventListener('change', saveSettings));
+optionIds.forEach(id => $(id).addEventListener('change', () => {
+  if (id === 'hands-free' && $('hands-free').checked) $('auto-stop').checked = true;
+  saveSettings();
+}));
 $('pause-duration').addEventListener('change', saveSettings);
 $('model-select').addEventListener('change', () => { saveSettings(); updateModelInfo(); });
 
@@ -797,15 +800,15 @@ async function startRecording() {
     state.character?.setState('listening');
     $('mic-button').innerHTML = icon('stop');
     $('mic-button').setAttribute('aria-label', 'Stop recording and send');
-    $('mic-label').textContent = 'Listening…';
-    $('mic-detail').textContent = $('auto-stop').checked ? 'Pause to send, or tap to stop.' : 'Tap again when finished.';
+    $('mic-label').textContent = $('auto-stop').checked ? 'Listening…' : 'Recording · Tap stop to send';
+    $('mic-detail').textContent = $('auto-stop').checked ? 'Pause to send, or tap to stop.' : 'Take your time, then tap stop.';
     const started = performance.now();
     state.timer = setInterval(() => {
       const seconds = Math.floor((performance.now() - started) / 1000);
       $('record-clock').textContent = `0:${String(seconds).padStart(2, '0')}`;
       if (seconds >= (state.mode === 'repeat' ? 20 : 60)) finishRecording();
     }, 250);
-    if ($('auto-stop').checked) monitorSilence(stream, started);
+    if ($('auto-stop').checked || $('hands-free').checked) monitorSilence(stream, started);
   } catch (error) {
     cleanupMicrophone();
     setBusy(false);
@@ -830,13 +833,18 @@ function monitorSilence(stream, started) {
     const samples = new Float32Array(analyser.fftSize);
     let heardSpeech = false;
     let lastSound = started;
+    let noiseFloor = 0.003;
     const pauseMs = Number($('pause-duration').value) || 2000;
     function check() {
       if (!state.recording) return;
       analyser.getFloatTimeDomainData(samples);
       const rms = Math.sqrt(samples.reduce((total, sample) => total + sample * sample, 0) / samples.length);
       const now = performance.now();
-      if (rms > 0.012) { heardSpeech = true; state.heardSpeech = true; lastSound = now; }
+      if (!heardSpeech && now - started < 300) {
+        noiseFloor = Math.min(0.012, Math.max(noiseFloor, rms));
+      }
+      const threshold = Math.max(0.005, noiseFloor * 2.2);
+      if (rms > threshold) { heardSpeech = true; state.heardSpeech = true; lastSound = now; }
       if (heardSpeech && now - lastSound > pauseMs && now - started > pauseMs) {
         finishRecording();
         return;

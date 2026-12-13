@@ -201,6 +201,15 @@ def test_listening_answers_and_translation(client, tmp_path, monkeypatch):
     assert tr.status_code == 200 and tr.json() == {"translation": "I like washing dishes.", "generated": True}
 
 
+def test_tutor_prompt_orders_correction_before_spoken_for_every_turn():
+    fields = list(server.TutorReply.model_fields.keys())
+    assert fields == ["better_sentence", "feedback", "spoken", "translation"]
+    prompt = server.tutor_prompt(SCENARIOS["restaurant"])
+    assert "EVERY turn" in prompt
+    assert "ALL sentences" in prompt
+    assert "better_sentence, feedback, spoken, translation" in prompt
+
+
 def test_personal_key_fallback_when_no_server_key(monkeypatch):
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.delenv("SCHWATZ_ACCESS_CODE", raising=False)

@@ -6,10 +6,10 @@ import vm from 'node:vm';
 const source = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 
-test('tap-to-speak is default (hands-free opt-in) with natural 2s pause', () => {
+test('tap-to-speak and manual stop are default so multi-sentence replies are never cut off', () => {
   assert.match(html, /id="hands-free" type="checkbox">/);
   assert.match(html, /id="auto-speak" type="checkbox" checked/);
-  assert.match(html, /id="auto-stop" type="checkbox" checked/);
+  assert.match(html, /id="auto-stop" type="checkbox">/);
   assert.match(html, /value="2000" selected/);
 });
 
