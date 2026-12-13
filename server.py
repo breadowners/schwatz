@@ -147,7 +147,7 @@ async def security_headers_and_origin(request: Request, call_next):
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "microphone=(self)"
     response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; connect-src 'self'; media-src 'self' blob: data:; "
+        "default-src 'self'; connect-src 'self'; media-src 'self' blob: data: https:; "
         "img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'"
     )
     if request.url.path.startswith("/api/"):

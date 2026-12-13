@@ -99,3 +99,12 @@ test('a missing translation is explicit and links to the transcript', async () =
   assert.equal(h.el('listening-transcript-link').hidden,false);
   assert.equal(h.el('listening-transcript-lines').children.length,0);
 });
+
+test('cloud listening embeds official podcast audio_url directly when no local cache exists', async () => {
+  const h=harness([{...episode,audio_available:false}]); await h.view.open();
+  assert.equal(h.el('listening-audio').hidden,false);
+  assert.equal(h.el('listening-audio').src,'https://example.test/audio.mp3');
+  assert.equal(h.el('listening-rewind').disabled,false);
+  assert.equal(h.el('listening-speed').disabled,false);
+  assert.equal(h.el('listening-status').textContent,'');
+});

@@ -8,8 +8,8 @@
   <title>Schwätz · Luxembourgish</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/style.css?v=32">
-  <script type="module" src="/app.js?v=32"></script>
+  <link rel="stylesheet" href="/style.css?v=33">
+  <script type="module" src="/app.js?v=33"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -20,13 +20,11 @@
     <main>
       <nav class="mode-tabs" aria-label="Practice mode">
         <button class="mode-tab active" data-mode="conversation"><span data-icon="chat"></span>Speak</button>
-        <button class="mode-tab" data-mode="repeat"><span data-icon="wave"></span>Sounds</button>
         <button class="mode-tab" data-mode="listening"><span data-icon="volume"></span>Listen</button>
       </nav>
       <div class="workspace">
         <div class="topic-bar">
           <div id="conversation-options" class="conversation-options"><label for="level-select">Level</label><select id="level-select" aria-label="Practice level"></select></div>
-          <div id="repeat-options" class="conversation-options" hidden><label for="vocab-group">Topic</label><select id="vocab-group"></select></div>
           <div id="listening-topics" class="listening-selectors" hidden><div hidden><label class="field-label" for="listening-topic">Topic</label><select id="listening-topic"></select></div><div><label class="sr-only" for="listening-episode">Episode</label><select id="listening-episode"></select></div></div>
           <div class="topic-actions"><button id="finish-button" class="text-button finish-button" hidden>Finish</button><button id="source-button" class="icon-button" aria-label="Lesson notes" title="Lesson notes"><span data-icon="book"></span></button><button id="restart-button" class="icon-button" aria-label="Start again" title="Start again"><span data-icon="restart"></span></button></div>
         </div>
@@ -74,14 +72,6 @@
               </details>
             </article>
           </section>
-          <div id="repeat-panel" class="repeat-panel" hidden>
-            <div id="repeat-copy" class="practice-copy">
-            <div class="repeat-card"><h2 id="repeat-text"></h2><p id="repeat-translation"></p><p class="say-target sr-only">Say: <strong id="spoken-target"></strong></p><button id="reference-button" class="secondary-button"><span data-icon="volume"></span>Listen</button></div>
-            <div class="repeat-nav"><button id="previous-word" class="text-button">Previous</button><span id="word-position"></span><button id="next-word" class="text-button">Next</button></div>
-            <details class="custom-phrase"><summary>Use another phrase or recording</summary><label class="field-label" for="custom-target">Phrase · up to forty words</label><textarea id="custom-target" rows="2" maxlength="300" placeholder="Ech hätt gär en Dësch."></textarea><button id="use-custom-target" class="secondary-button">Use phrase</button><label class="recording-file">Audio file<input id="practice-recording" type="file" accept="audio/*,.wav,.mp3,.m4a,.webm,.ogg"></label></details>
-            <div id="repeat-result" aria-live="polite"></div>
-            </div>
-          </div>
           <div id="transcript-check" class="transcript-check" hidden><label for="heard-text">Check the transcript</label><textarea id="heard-text" rows="2"></textarea><button id="send-transcript" class="primary-button">Send reply</button></div>
           <div id="error-box" class="error-box" role="alert" hidden><span id="error-text"></span><button id="retry-button" class="text-button" hidden>Retry reply</button><button id="retry-recording-button" class="text-button" hidden>Retry recording</button></div>
           <div class="speaking-dock" id="speaking-dock" hidden>

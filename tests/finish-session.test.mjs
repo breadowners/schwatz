@@ -74,12 +74,3 @@ test('Finish displays collected corrections in the session summary', () => {
   assert.equal(h.$('summary-corrections').children.length, 2);
 });
 
-test('Sounds uses bare vocabulary and preserves custom phrases', () => {
-  const target = source.slice(source.indexOf('function groupWords('), source.indexOf('function useCustomTarget('));
-  const state = { vocabulary: [{ text: 'spullen', group: 'chores' }], vocabGroup: 'chores', vocabIndex: 0, customTarget: '' };
-  const context = vm.createContext({ state });
-  vm.runInContext(target, context);
-  assert.equal(context.repeatTarget(), 'spullen');
-  state.customTarget = 'Ech spullen net gär.';
-  assert.equal(context.repeatTarget(), 'Ech spullen net gär.');
-});

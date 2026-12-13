@@ -1,12 +1,11 @@
 import { createDailyPractice } from './daily-practice.js?v=22';
-import { createListeningView } from './listening-ui.js?v=25';
+import { createListeningView } from './listening-ui.js?v=33';
 import { createBreadCharacter } from './bread-character.js?v=21';
 import { createTextPages, watchPracticeViewport } from './text-pages.js?v=21';
 import {
   audioFormatFromMime,
   base64ToBlob,
   blobToBase64,
-  compareTranscript,
   interruptedUpload,
   readNdjsonStream,
 } from './audio-upload.js?v=29';
@@ -50,7 +49,6 @@ const state = {
 
 state.character = createBreadCharacter($('bread-character'), $('character-status'));
 state.textPages = [];
-createTextPages($('repeat-copy'));
 watchPracticeViewport();
 
 const optionIds = ['hands-free', 'auto-speak', 'slow-voice', 'show-translations', 'check-transcript', 'auto-stop'];
@@ -157,7 +155,7 @@ function setBusy(busy, label = 'Thinking…', detail = '') {
   $('send-typed').disabled = busy;
   $('send-transcript').disabled = busy;
   $('model-select').disabled = busy || state.recording;
-  $('type-button').hidden = state.mode === 'repeat';
+  $('type-button').hidden = false;
   $('hint-button').hidden = state.mode !== 'conversation';
 }
 
@@ -299,7 +297,6 @@ function resetSession() {
   $('type-panel').hidden = true;
   $('audio-actions').hidden = true;
   $('export-button').hidden = true;
-  $('repeat-result').replaceChildren();
   if (state.recordingURL) URL.revokeObjectURL(state.recordingURL);
   state.recordingURL = null;
   state.lastRecording = null;
@@ -312,7 +309,6 @@ function selectScenario(id) {
   state.selected = id;
   renderScenarios();
   renderPractice();
-  if (state.mode === 'repeat') openRepeat();
   $('hint-button').hidden = state.mode === 'review';
 }
 
@@ -366,12 +362,8 @@ function decorateAssistantMessage(message, copy, content, data) {
   translation.hidden = !$('show-translations').checked || !data.translation;
   translate.addEventListener('click', () => { translation.hidden = !translation.hidden; });
   if (!data.translation) translate.hidden = true;
-  const practise = document.createElement('button');
-  practise.className = 'text-button';
-  practise.textContent = 'Practise';
-  practise.addEventListener('click', () => { setMode('repeat'); useCustomTarget(data.better_sentence || content); });
   copy.append(translation);
-  controls.append(replay, translate, practise);
+  controls.append(replay, translate);
   message.append(controls);
   if (data.better_sentence) {
     const feedback = document.createElement('div');
@@ -809,7 +801,7 @@ async function startRecording() {
     state.timer = setInterval(() => {
       const seconds = Math.floor((performance.now() - started) / 1000);
       $('record-clock').textContent = `0:${String(seconds).padStart(2, '0')}`;
-      if (seconds >= (state.mode === 'repeat' ? 20 : 60)) finishRecording();
+      if (seconds >= 60) finishRecording();
     }, 250);
     if ($('auto-stop').checked || $('hands-free').checked) monitorSilence(stream, started);
   } catch (error) {
@@ -864,10 +856,6 @@ function monitorSilence(stream, started) {
 }
 
 async function handleRecording(blob, generation) {
-  if (state.mode === 'repeat') {
-    await checkRepeatRecording(blob, generation);
-    return;
-  }
   if ($('check-transcript').checked) {
     setBusy(true, 'Transcribing…');
     const controller = new AbortController();
@@ -895,110 +883,6 @@ async function handleRecording(blob, generation) {
   await submitVoiceTurn(blob, generation);
 }
 
-// --- Sounds (Listen & Repeat via OpenRouter STT + TTS) ---
-function groupWords() { return state.vocabulary.filter(item => item.group === state.vocabGroup); }
-function repeatTarget() {
-  if (state.customTarget) return state.customTarget;
-  return groupWords()[state.vocabIndex]?.text || '';
-}
-function useCustomTarget(text) {
-  text = text.trim();
-  if (!text) return;
-  cancelRecording();
-  state.generation++;
-  state.controller?.abort();
-  stopAudio();
-  setBusy(false);
-  state.customTarget = text;
-  $('repeat-text').textContent = text;
-  $('repeat-translation').textContent = 'Your phrase · say it once';
-  $('spoken-target').textContent = text;
-  $('repeat-result').replaceChildren();
-  $('custom-target').value = text;
-  $('reference-button').disabled = !hasApiAccess();
-}
-function openRepeat() {
-  $('welcome').hidden = true;
-  $('conversation').hidden = true;
-  $('repeat-panel').hidden = false;
-  $('speaking-dock').hidden = false;
-  state.started = true;
-  $('scenario-title').textContent = 'Listen & repeat';
-  $('practice-label').textContent = 'Sounds';
-  $('hint-button').hidden = true;
-  $('type-button').hidden = true;
-  $('source-button').hidden = true;
-  renderWord();
-  setBusy(false);
-}
-function renderWord() {
-  state.customTarget = '';
-  $('custom-target').value = '';
-  const words = groupWords();
-  state.vocabIndex = Math.max(0, Math.min(state.vocabIndex, words.length - 1));
-  const word = words[state.vocabIndex];
-  $('repeat-text').textContent = word?.text || 'No vocabulary found';
-  $('repeat-translation').textContent = word?.translation || '';
-  $('spoken-target').textContent = repeatTarget();
-  $('word-position').textContent = `${words.length ? state.vocabIndex + 1 : 0} / ${words.length}`;
-  $('repeat-result').replaceChildren();
-  $('previous-word').disabled = !state.vocabIndex;
-  $('next-word').disabled = state.vocabIndex >= words.length - 1;
-  $('reference-button').disabled = !word;
-}
-
-async function checkRepeatRecording(blob, generation) {
-  setBusy(true, 'Checking…');
-  const controller = new AbortController();
-  state.controller = controller;
-  try {
-    const response = await api('/api/transcribe', {
-      method: 'POST',
-      headers: { 'Content-Type': blob.type || 'audio/webm' },
-      body: blob,
-      signal: controller.signal,
-    });
-    const data = await response.json();
-    if (generation !== state.generation) return;
-    setBusy(false);
-    renderRepeatComparison(repeatTarget(), data.text);
-  } catch (error) {
-    if (error.name === 'AbortError' || generation !== state.generation) return;
-    setBusy(false);
-    showError(error.message, false, Boolean(state.lastRecording));
-  }
-}
-
-function renderRepeatComparison(target, heard) {
-  const diff = compareTranscript(target, heard);
-  const box = document.createElement('section');
-  box.className = `sound-feedback ${diff.exact ? 'no_clear_difference' : 'possible_difference'}`;
-  const label = document.createElement('strong');
-  label.className = 'field-label';
-  label.textContent = diff.exact ? 'Transcript matched' : 'Compare with target';
-  const summary = document.createElement('p');
-  summary.textContent = diff.exact
-    ? `Heard: “${diff.heard}” — matched the target words.`
-    : `Heard: “${diff.heard}” — listen again and compare the highlighted words.`;
-  const tokens = document.createElement('div');
-  tokens.className = 'word-diff';
-  for (const w of diff.words) {
-    const chip = document.createElement('span');
-    chip.className = w.matched ? 'word-ok' : 'word-miss';
-    chip.textContent = w.token;
-    tokens.append(chip);
-  }
-  const hear = document.createElement('button');
-  hear.className = 'text-button';
-  hear.textContent = 'Hear target slowly';
-  hear.addEventListener('click', () => playText(target, false, true));
-  const note = document.createElement('small');
-  note.textContent = 'Based on Luxembourgish speech recognition (transcript comparison, not a phonetic grade).';
-  box.append(label, summary, tokens, hear, note);
-  $('repeat-result').replaceChildren(box);
-  if (!diff.exact && $('auto-speak').checked) playText(target, false, true);
-}
-
 // --- Mode & UI event wiring ---
 const listeningView = createListeningView({
   api,
@@ -1007,6 +891,7 @@ const listeningView = createListeningView({
 });
 
 function setMode(mode) {
+  if (mode !== 'listening') mode = 'conversation';
   listeningView.close();
   resetSession();
   state.mode = mode;
@@ -1017,22 +902,19 @@ function setMode(mode) {
     tab.classList.toggle('active', tab.dataset.mode === mode);
     tab.setAttribute('aria-current', tab.dataset.mode === mode ? 'page' : 'false');
   });
-  if (mode !== 'conversation' && mode !== 'review') $('practice-picture').hidden = true;
-  $('repeat-panel').hidden = true;
-  $('source-button').hidden = mode === 'repeat' || mode === 'listening';
+  if (mode !== 'conversation') $('practice-picture').hidden = true;
+  $('source-button').hidden = mode === 'listening';
   $('type-button').hidden = false;
   $('character-stage').hidden = mode === 'listening';
   $('character-stage').dataset.mode = mode;
   $('listening-panel').hidden = mode !== 'listening';
   $('restart-button').hidden = mode === 'listening';
-  $('repeat-options').hidden = mode !== 'repeat';
   $('listening-topics').hidden = mode !== 'listening';
-  $('conversation-options').hidden = mode === 'repeat' || mode === 'listening';
+  $('conversation-options').hidden = mode === 'listening';
   $('scenario-title').textContent = selectedScenario().title;
   $('practice-label').textContent = 'Speaking';
   $('hint-button').hidden = false;
   $('mission').textContent = selectedScenario().mission;
-  if (mode === 'repeat') openRepeat();
   if (mode === 'listening') {
     $('welcome').hidden = true;
     $('practice-label').textContent = 'Listening';
@@ -1097,36 +979,6 @@ $('source-button').addEventListener('click', async () => {
     $('source-text').textContent = source.text;
     $('source-dialog').showModal();
   } catch (error) { showError(error.message); }
-});
-$('vocab-group').addEventListener('change', () => {
-  cancelRecording(); state.generation++; state.vocabGroup = $('vocab-group').value; state.vocabIndex = 0; stopAudio(); setBusy(false); renderWord();
-});
-for (const [id, change] of [['previous-word', -1], ['next-word', 1]]) {
-  $(id).addEventListener('click', () => {
-    cancelRecording(); state.generation++; state.vocabIndex += change; stopAudio(); setBusy(false); renderWord();
-  });
-}
-$('reference-button').addEventListener('click', async () => {
-  const word = groupWords()[state.vocabIndex];
-  if (!word || state.recording) return;
-  state.userGesture = true;
-  await playText(repeatTarget(), false, $('slow-voice').checked);
-});
-$('use-custom-target').addEventListener('click', () => useCustomTarget($('custom-target').value));
-$('practice-recording').addEventListener('change', async event => {
-  const file = event.target.files[0];
-  event.target.value = '';
-  if (!file || state.mode !== 'repeat' || state.busy || state.recording) return;
-  if (file.size > 8 * 1024 * 1024) { showError('Use a short audio file under 8 MB.'); return; }
-  stopAudio(); clearError();
-  const generation = state.generation;
-  const type = /\.wav$/i.test(file.name) ? 'audio/wav' : /\.(m4a|mp4)$/i.test(file.name) ? 'audio/mp4' : /\.mp3$/i.test(file.name) ? 'audio/mpeg' : file.type;
-  const blob = new Blob([file], { type });
-  state.lastRecording = blob;
-  if (state.recordingURL) URL.revokeObjectURL(state.recordingURL);
-  state.recordingURL = URL.createObjectURL(blob);
-  $('audio-actions').hidden = false;
-  await handleRecording(blob, generation);
 });
 $('export-button').addEventListener('click', () => {
   const lines = [
@@ -1229,26 +1081,14 @@ $('provider-key').addEventListener('keydown', event => {
 
 async function init() {
   try {
-    const [scenarios, words] = await Promise.all([
-      api('/api/scenarios').then(r => r.json()),
-      api('/api/vocabulary').then(r => r.json()),
-    ]);
+    const scenarios = await api('/api/scenarios').then(r => r.json());
     state.scenarios = scenarios;
-    state.vocabulary = words;
     let storage;
     try { storage = localStorage; } catch {}
     state.practice = createDailyPractice(scenarios, storage);
     state.selected = state.practice.choose();
     renderScenarios();
     renderPractice();
-    const groups = [...new Set(words.map(w => w.group))];
-    state.vocabGroup = groups[0] || '';
-    $('vocab-group').replaceChildren(...groups.map(group => {
-      const option = document.createElement('option');
-      option.value = group;
-      option.textContent = group;
-      return option;
-    }));
     setMode(location.hash === '#listening' ? 'listening' : 'conversation');
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   } catch (error) {
