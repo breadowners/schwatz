@@ -87,12 +87,13 @@ def test_generate_streamed_triggers_callback_before_stream_ends():
         body = json.loads(request.content)
         assert body["stream"] is True
         assert body["provider"]["sort"] == "latency"
-        assert body["reasoning"] == {"effort": "minimal"}
+        assert body["reasoning"] == {"effort": "none"}
+        assert "temperature" not in body
         return httpx.Response(200, content="".join(events).encode("utf-8"), headers={"Content-Type": "text/event-stream"})
 
     router = make_client(handler)
     raw = asyncio.run(router.generate_streamed(
-        "test-key", "google/gemini-3.1-flash-lite", "System", [{"role": "user", "content": "Moien"}],
+        "test-key", "anthropic/claude-haiku-5.5", "System", [{"role": "user", "content": "Moien"}],
         {"type": "object"}, on_field=lambda val: seen.append(val), watch_field="spoken",
     ))
     assert seen == ["Moien! Wéi geet et?"]

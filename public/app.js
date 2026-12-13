@@ -65,7 +65,10 @@ try {
     }
   });
   if (typeof saved.model === 'string') {
-    savedModel = saved.model.replace(/^byok\/openrouter\//, '');
+    const cleaned = saved.model.replace(/^byok\/openrouter\//, '');
+    if ((saved.settingsVersion || 0) >= 5 || cleaned !== 'google/gemini-3.1-flash-lite') {
+      savedModel = cleaned;
+    }
   }
   if ((saved.settingsVersion || 0) >= 3 && [1000, 1200, 2000, 3000].includes(saved.pauseMs)) {
     $('pause-duration').value = String(saved.pauseMs);
@@ -79,7 +82,7 @@ function saveSettings() {
       ...Object.fromEntries(optionIds.map(id => [id, $(id).checked])),
       model: savedModel,
       pauseMs: Number($('pause-duration').value) || 2000,
-      settingsVersion: 4,
+      settingsVersion: 5,
     }));
   } catch {}
 }

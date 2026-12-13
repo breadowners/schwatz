@@ -5,7 +5,7 @@ entirely by **OpenRouter APIs** (speech recognition, conversation, and voice) so
 you can host it in the cloud without keeping your laptop running.
 
 - **Speech recognition (STT):** `elevenlabs/scribe-v2` (Luxembourgish `lb`), accepting compressed browser recordings directly
-- **Conversation partner (LLM):** `google/gemini-3.1-flash-lite` by default (streamed with low-latency routing and minimal reasoning; selectable in Settings)
+- **Conversation partner (LLM):** `anthropic/claude-haiku-5.5` by default (streamed with low-latency routing and thinking disabled; selectable in Settings)
 - **Voice playback (TTS):** `elevenlabs/eleven-v4-turbo` (Luxembourgish `lb`, Alice voice, pipelined in parallel as the reply streams and cached in memory)
 - **Natural conversation flow:** Hands-free voice loop by default; your partner replies immediately and weaves brief corrections naturally in English + Luxembourgish without pausing the conversation.
 
@@ -34,7 +34,7 @@ Open **http://localhost:8765**, allow microphone access, and tap **Start convers
 | --- | --- |
 | `OPENROUTER_API_KEY` | Server-side OpenRouter key used for STT, LLM, and TTS (optional if users supply a personal key in Settings) |
 | `SCHWATZ_ACCESS_CODE` | Optional passcode protecting the hosted app (unlocks the device via a 30-day `HttpOnly` cookie) |
-| `SPEAK_MODEL` | Default OpenRouter chat model (default: `google/gemini-3.1-flash-lite`) |
+| `SPEAK_MODEL` | Default OpenRouter chat model (default: `anthropic/claude-haiku-5.5`) |
 | `SPEAK_STT_MODEL` | OpenRouter STT model (default: `elevenlabs/scribe-v2`) |
 | `SPEAK_TTS_MODEL` | OpenRouter TTS model (default: `elevenlabs/eleven-v4-turbo`) |
 | `SPEAK_VOICE` | Voice name (default: `alice`) |

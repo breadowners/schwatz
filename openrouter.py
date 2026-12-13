@@ -10,16 +10,17 @@ from fastapi import HTTPException
 import httpx
 
 BASE_URL = "https://openrouter.ai/api/v1/"
-DEFAULT_CHAT_MODEL = os.environ.get("SPEAK_MODEL", "google/gemini-3.1-flash-lite")
+DEFAULT_CHAT_MODEL = os.environ.get("SPEAK_MODEL", "anthropic/claude-haiku-5.5")
 DEFAULT_STT_MODEL = os.environ.get("SPEAK_STT_MODEL", "elevenlabs/scribe-v2")
 DEFAULT_TTS_MODEL = os.environ.get("SPEAK_TTS_MODEL", "elevenlabs/eleven-v4-turbo")
 DEFAULT_VOICE = os.environ.get("SPEAK_VOICE", "alice")
 
 CURATED_MODELS = [
-    {"id": "google/gemini-3.1-flash-lite", "name": "Gemini 3.1 Flash-Lite · Fast"},
-    {"id": "google/gemini-2.5-flash", "name": "Gemini 2.5 Flash"},
-    {"id": "openai/gpt-4.1-mini", "name": "GPT-4.1 Mini"},
-    {"id": "anthropic/claude-haiku-4.5", "name": "Claude Haiku 4.5"},
+    {"id": "anthropic/claude-haiku-5.5", "name": "Claude Haiku 5.5 · Best value"},
+    {"id": "openai/gpt-6-luna", "name": "GPT-6 Luna · Fast"},
+    {"id": "google/gemini-3.1-flash-lite", "name": "Gemini 3.1 Flash-Lite"},
+    {"id": "mistralai/mistral-large-4-0", "name": "Mistral Large 4.0"},
+    {"id": "google/gemini-3.8-flash", "name": "Gemini 3.8 Flash"},
 ]
 
 MEDIA_FORMATS = {
@@ -255,12 +256,18 @@ class OpenRouterClient:
             "messages": [{"role": "system", "content": prompt}] + messages,
             "stream": stream,
             "max_tokens": max_tokens,
-            "temperature": 0.4,
             "response_format": {"type": "json_object"},
             "provider": {"sort": "latency", "allow_fallbacks": False},
         }
-        if model.startswith("google/gemini-3") or model.startswith("google/gemini-2.5"):
+        if model.startswith("anthropic/claude-haiku-5") or model.startswith("anthropic/claude-sonnet-5"):
+            payload["reasoning"] = {"effort": "none"}
+        elif model.startswith("openai/gpt-6"):
             payload["reasoning"] = {"effort": "minimal"}
+        elif model.startswith("google/gemini-3") or model.startswith("google/gemini-2.5"):
+            payload["temperature"] = 0.4
+            payload["reasoning"] = {"effort": "minimal"}
+        else:
+            payload["temperature"] = 0.4
         return payload
 
     async def generate(self, key: str, model: str, instructions: str, messages: list[dict],
