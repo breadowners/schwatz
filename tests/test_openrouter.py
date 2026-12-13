@@ -93,6 +93,7 @@ def test_generate_streamed_triggers_callback_before_stream_ends():
         assert body["response_format"]["json_schema"]["schema"]["additionalProperties"] is False
         assert body["reasoning"] == {"effort": "low"}
         assert "temperature" not in body
+        assert body["messages"][0]["content"][0]["cache_control"] == {"type": "ephemeral"}
         return httpx.Response(200, content="".join(events).encode("utf-8"), headers={"Content-Type": "text/event-stream"})
 
     router = make_client(handler)

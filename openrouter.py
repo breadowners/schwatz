@@ -274,9 +274,16 @@ class OpenRouterClient:
                       stream: bool, max_tokens: int = 1200) -> dict:
         strict = strict_json_schema(schema)
         prompt = instructions + "\nReturn raw JSON only (no markdown fences) matching:\n" + json.dumps(strict["schema"])
+        if model.startswith("anthropic/"):
+            system_msg = {
+                "role": "system",
+                "content": [{"type": "text", "text": prompt, "cache_control": {"type": "ephemeral"}}],
+            }
+        else:
+            system_msg = {"role": "system", "content": prompt}
         payload = {
             "model": model,
-            "messages": [{"role": "system", "content": prompt}] + messages,
+            "messages": [system_msg] + messages,
             "stream": stream,
             "max_tokens": max_tokens,
             "response_format": {"type": "json_schema", "json_schema": strict},

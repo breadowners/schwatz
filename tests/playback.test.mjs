@@ -87,3 +87,23 @@ test('stale generation after reset does not start playback', async () => {
   await h.context.playText('Moien!', true);
   assert.equal(h.players.length, 0);
 });
+
+test('browser CacheStorage serves repeat TTS clips with zero API calls', async () => {
+  const store = new Map();
+  const fakeCache = {
+    async match(key) { return store.get(key) || null; },
+    async put(key, res) { store.set(key, res); },
+    async keys() { return [...store.keys()]; },
+    async delete(key) { store.delete(key); },
+  };
+  const h = harness();
+  h.context.caches = { open: async () => fakeCache };
+  h.context.Response = Response;
+
+  await h.context.playText('Moien!', false);
+  h.state.speechClip = null; // Simulate page reload / new turn clearing tab memory.
+  await h.context.playText('Moien!', false);
+
+  assert.equal(h.events.filter(e => e.fetch === '/api/speak').length, 1);
+  assert.equal(h.players.length, 1);
+});

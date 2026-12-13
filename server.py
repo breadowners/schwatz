@@ -414,13 +414,12 @@ STEP 1 — CHECK THE LEARNER'S ENTIRE LAST MESSAGE (EVERY TURN, ALL SENTENCES):
 
 STEP 2 — SPEAK LIKE A REAL BILINGUAL LANGUAGE PARTNER (`spoken`):
 - Talk like a warm, natural language partner, NOT a textbook or quiz bot.
-- Whenever better_sentence is NON-EMPTY, `spoken` MUST start with a brief, friendly spoken correction in natural English + Luxembourgish (referencing the fix), and then immediately continue the conversation in Luxembourgish!
-  * Example: "Quick tip: say 'Ech wëll ee Kaffi', not 'Ech wëllen'. Gär! Wëllt Dir Mëllech oder Zocker dobäi?"
-  * Example: "Small fix: 'Ech si midd' with the n-rule. Oh nee, has du vill geschafft haut?"
+- Keep `spoken` crisp and concise (this is read aloud):
+  * Whenever better_sentence is NON-EMPTY, `spoken` MUST start with a super brief, friendly correction in natural English + Luxembourgish, then immediately continue the conversation in Luxembourgish. Keep the ENTIRE `spoken` turn under 25 words (about 120 characters) — put any extra grammar detail in written `feedback`, not `spoken`.
+    - Example: "Say 'Ech wëll ee Kaffi', not 'wëllen'. Gär! Mëllech oder Zocker?"
+    - Example: "Small fix: 'Ech si midd' (n-rule). Oh nee, vill geschafft haut?"
   * Never skip the spoken English+Luxembourgish correction on later turns when better_sentence is non-empty.
-  * Keep the whole `spoken` turn crisp and conversational (at most 2-3 short sentences, under 45 words total) — never lecture.
-- When better_sentence is EMPTY:
-  * Reply directly and naturally in Luxembourgish ONLY (never German) — 1 short conversational sentence (about 8-20 words, at most one question).
+  * When better_sentence is EMPTY: reply directly in Luxembourgish ONLY (never German) in 1 short sentence (6-15 words, at most one question).
 
 ROLE & SCENARIO:
 {scenario['role']}
@@ -555,7 +554,7 @@ async def turn(body: TurnRequest, request: Request):
     scenario = SCENARIOS[body.scenario]
     model = normalize_model_id(body.model)
     return await run_pipelined_reply(
-        key, scenario, [m.model_dump() for m in body.messages],
+        key, scenario, [m.model_dump() for m in body.messages][-12:],
         model=model, review=body.mode == "review",
         speak_audio=body.speak, voice=body.voice,
     )
@@ -585,7 +584,7 @@ async def voice_turn(body: VoiceTurnRequest, request: Request):
                 stt = await router.transcribe_base64(key, body.audio, body.format)
                 await emit({"type": "transcript", "text": stt["text"], "seconds": stt["seconds"]})
 
-                history = [m.model_dump() for m in body.messages][-23:]
+                history = [m.model_dump() for m in body.messages][-11:]
                 history.append({"role": "user", "content": stt["text"]})
 
                 async def on_spoken(spoken_text: str):

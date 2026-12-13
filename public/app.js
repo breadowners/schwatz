@@ -437,6 +437,30 @@ async function playAudioBlob(blob, cacheKey, allowNextRecording, slow = false) {
   }
 }
 
+const TTS_CACHE = 'schwatz-tts-v1';
+const TTS_CACHE_LIMIT = 40;
+function ttsCacheKey(text) { return `/tts-cache?t=${encodeURIComponent(text.trim())}`; }
+async function getCachedTTS(text) {
+  if (typeof caches === 'undefined') return null;
+  try {
+    const cache = await caches.open(TTS_CACHE);
+    const match = await cache.match(ttsCacheKey(text));
+    return match ? await match.blob() : null;
+  } catch { return null; }
+}
+async function putCachedTTS(text, blob) {
+  if (typeof caches === 'undefined' || !blob?.size) return;
+  try {
+    const cache = await caches.open(TTS_CACHE);
+    const key = ttsCacheKey(text);
+    await cache.put(key, new Response(blob, { headers: { 'Content-Type': blob.type || 'audio/mpeg' } }));
+    const keys = await cache.keys();
+    if (keys.length > TTS_CACHE_LIMIT) {
+      await Promise.all(keys.slice(0, keys.length - TTS_CACHE_LIMIT).map(old => cache.delete(old)));
+    }
+  } catch {}
+}
+
 async function playText(text, allowNextRecording, slow = false) {
   if (state.recording || (state.pendingReply && !allowNextRecording)) return;
   const generation = state.generation;
@@ -451,7 +475,7 @@ async function playText(text, allowNextRecording, slow = false) {
   state.controller = controller;
   try {
     const key = `speak:${text}`;
-    let blob = state.speechClip?.key === key ? state.speechClip.blob : null;
+    let blob = state.speechClip?.key === key ? state.speechClip.blob : await getCachedTTS(text);
     if (!blob) {
       const response = await api('/api/speak', {
         method: 'POST',
@@ -460,6 +484,7 @@ async function playText(text, allowNextRecording, slow = false) {
         signal: controller.signal,
       });
       blob = await response.blob();
+      putCachedTTS(text, blob);
     }
     if (generation !== state.generation) return;
     await playAudioBlob(blob, key, allowNextRecording, slow);
@@ -592,6 +617,7 @@ async function finishAssistantTurn(data, generation, streamingBubble = null) {
   }
   if (data.audio) {
     const blob = base64ToBlob(data.audio, data.audio_mime || 'audio/mpeg');
+    if (typeof putCachedTTS === 'function') putCachedTTS(spoken, blob);
     await playAudioBlob(blob, `speak:${spoken}`, true);
   } else if (data.audio_error) {
     setBusy(false);
@@ -621,7 +647,7 @@ async function submitTurn(text, retry = false) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         scenario: state.selected,
-        messages: state.messages.slice(-24),
+        messages: state.messages.slice(-12),
         model: $('model-select').value,
         mode: state.mode === 'review' ? 'review' : 'conversation',
         speak: $('auto-speak').checked,
@@ -656,7 +682,7 @@ async function submitVoiceTurn(blob, generation) {
         audio,
         format: audioFormatFromMime(blob.type),
         scenario: state.selected,
-        messages: state.messages.slice(-23),
+        messages: state.messages.slice(-11),
         model: $('model-select').value,
         mode: state.mode === 'review' ? 'review' : 'conversation',
         speak: $('auto-speak').checked,
