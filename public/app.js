@@ -1,4 +1,4 @@
-import { createDailyPractice } from './daily-practice.js?v=22';
+import { createDailyPractice } from './daily-practice.js?v=34';
 import { createListeningView } from './listening-ui.js?v=33';
 import { createBreadCharacter } from './bread-character.js?v=21';
 import { createTextPages, watchPracticeViewport } from './text-pages.js?v=21';
@@ -21,6 +21,7 @@ const icons = {
   train: '<rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 10h14M12 3v7M8 18l-2 3M16 18l2 3M8 14h1M15 14h1"/>',
   home: '<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/>',
   restart: '<path d="M4 8V3M4 8h5M4 8a8 8 0 1 1-1 8"/>',
+  shuffle: '<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
   play: '<path d="m9 4 12 8-12 8V4Z"/>',
   pause: '<path d="M8 4v16M16 4v16"/>',
   volume: '<path d="m11 4-5 5H2v6h4l5 5V4ZM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/>',
@@ -248,6 +249,9 @@ function renderPractice() {
   $('daily-topic').textContent = scenario.title;
   $('practice-picture').hidden = !scenario.picture;
   if (scenario.picture) $('practice-picture').src = scenario.picture;
+  const canShuffle = (state.practice?.poolSize?.() ?? 0) > 1;
+  $('shuffle-topic-button').hidden = !canShuffle;
+  $('next-topic-button').hidden = state.mode === 'listening' || !canShuffle;
 }
 
 function stopAudio() {
@@ -909,6 +913,7 @@ function setMode(mode) {
   $('character-stage').dataset.mode = mode;
   $('listening-panel').hidden = mode !== 'listening';
   $('restart-button').hidden = mode === 'listening';
+  $('next-topic-button').hidden = mode === 'listening' || (state.practice?.poolSize?.() ?? 0) <= 1;
   $('listening-topics').hidden = mode !== 'listening';
   $('conversation-options').hidden = mode === 'listening';
   $('scenario-title').textContent = selectedScenario().title;
@@ -926,8 +931,10 @@ function setMode(mode) {
 }
 
 $('start-button').addEventListener('click', startSession);
+$('shuffle-topic-button').addEventListener('click', () => selectScenario(state.practice.random(state.selected)));
+$('next-topic-button').addEventListener('click', () => selectScenario(state.practice.random(state.selected)));
 $('finish-button').addEventListener('click', finishSession);
-$('new-conversation-button').addEventListener('click', () => { state.practice.choose(true); setMode('conversation'); });
+$('new-conversation-button').addEventListener('click', () => { state.practice.random(state.selected); setMode('conversation'); });
 $('level-select').addEventListener('change', () => selectScenario(state.practice.setLevel($('level-select').value)));
 $('restart-button').addEventListener('click', () => setMode(state.mode));
 $('mic-button').addEventListener('click', startRecording);

@@ -8,8 +8,8 @@
   <title>Schwätz · Luxembourgish</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/style.css?v=33">
-  <script type="module" src="/app.js?v=33"></script>
+  <link rel="stylesheet" href="/style.css?v=34">
+  <script type="module" src="/app.js?v=34"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -26,7 +26,7 @@
         <div class="topic-bar">
           <div id="conversation-options" class="conversation-options"><label for="level-select">Level</label><select id="level-select" aria-label="Practice level"></select></div>
           <div id="listening-topics" class="listening-selectors" hidden><div hidden><label class="field-label" for="listening-topic">Topic</label><select id="listening-topic"></select></div><div><label class="sr-only" for="listening-episode">Episode</label><select id="listening-episode"></select></div></div>
-          <div class="topic-actions"><button id="finish-button" class="text-button finish-button" hidden>Finish</button><button id="source-button" class="icon-button" aria-label="Lesson notes" title="Lesson notes"><span data-icon="book"></span></button><button id="restart-button" class="icon-button" aria-label="Start again" title="Start again"><span data-icon="restart"></span></button></div>
+          <div class="topic-actions"><button id="finish-button" class="text-button finish-button" hidden>Finish</button><button id="next-topic-button" class="icon-button" aria-label="Random topic" title="Random topic"><span data-icon="shuffle"></span></button><button id="source-button" class="icon-button" aria-label="Lesson notes" title="Lesson notes"><span data-icon="book"></span></button><button id="restart-button" class="icon-button" aria-label="Start again" title="Start again"><span data-icon="restart"></span></button></div>
         </div>
         <section class="practice-panel" aria-label="Speaking practice">
           <div class="panel-top sr-only"><span id="practice-label">Speaking</span><h1 id="scenario-title">At the restaurant</h1></div>
@@ -43,7 +43,7 @@
             </div>
             <div class="speech-side">
               <img id="practice-picture" class="practice-picture" alt="Practice illustration: describe the park scene in your own words." hidden>
-              <div id="welcome" class="welcome"><span class="daily-caption">Chosen for you · <span id="daily-topic"></span></span><span class="greeting" lang="lb">Moien!</span><p id="mission" class="mission"></p><button id="start-button" class="primary-button">Start conversation<span data-icon="arrow"></span></button><p id="welcome-footnote" class="welcome-footnote" hidden></p></div>
+              <div id="welcome" class="welcome"><span class="daily-caption">Chosen for you · <span id="daily-topic"></span></span><span class="greeting" lang="lb">Moien!</span><p id="mission" class="mission"></p><div class="welcome-actions"><button id="start-button" class="primary-button">Start conversation<span data-icon="arrow"></span></button><button id="shuffle-topic-button" class="secondary-button"><span data-icon="shuffle"></span>Another topic</button></div><p id="welcome-footnote" class="welcome-footnote" hidden></p></div>
               <div id="conversation" class="conversation" aria-live="polite" aria-relevant="additions" hidden></div>
             </div>
           </div>

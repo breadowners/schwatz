@@ -1,8 +1,8 @@
 // Automatic caching covers only the interface. Travel downloads are explicit
 // and managed separately by travel-store.js; never cache recordings or keys.
-const CACHE = 'schwatz-shell-v33';
+const CACHE = 'schwatz-shell-v34';
 const TRAVEL = ['/travel.html', '/travel.js?v=23', '/travel-store.js?v=21', '/travel.css?v=23'];
-const SHELL = ['/', '/style.css?v=33', '/app.js?v=33', '/daily-practice.js?v=22', '/practice-park.svg', '/listening-ui.js?v=33', '/bread-character.js?v=21', '/text-pages.js?v=21', '/audio-upload.js?v=29', '/breadowners.png', '/icon.svg', '/manifest.webmanifest', ...TRAVEL];
+const SHELL = ['/', '/style.css?v=34', '/app.js?v=34', '/daily-practice.js?v=34', '/practice-park.svg', '/listening-ui.js?v=33', '/bread-character.js?v=21', '/text-pages.js?v=21', '/audio-upload.js?v=29', '/breadowners.png', '/icon.svg', '/manifest.webmanifest', ...TRAVEL];
 self.addEventListener('install', event => { event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(path => new Request(path, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('schwatz-shell-') && key !== CACHE).map(key => caches.delete(key))))); self.clients.claim(); });
 self.addEventListener('fetch', event => {

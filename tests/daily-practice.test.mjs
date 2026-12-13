@@ -41,6 +41,16 @@ test('one-topic levels and unavailable or invalid storage remain usable', () => 
   for (const storage of [undefined, {getItem(){throw Error('denied');}}, {getItem:()=> 'null'}, {getItem:()=> '{broken'}]) {
     const p=createDailyPractice(scenarios,storage);
     assert.equal(p.setLevel('A1'),'one'); assert.equal(p.choose(true),'one');
+    assert.equal(p.random('one'),'one');
     p.complete('one',1);
   }
+});
+
+test('random picks a different topic in the current level and persists it', () => {
+  const h=harness(), p=h.create(), first=p.choose();
+  const next = p.random(first, () => 0.99);
+  assert.notEqual(next, first);
+  assert.ok(['two','three','four'].includes(next));
+  assert.equal(h.create().choose(), next);
+  assert.equal(p.poolSize(), 3);
 });

@@ -27,10 +27,22 @@ export function createDailyPractice(scenarios, storage, now = () => new Date()) 
     const id = candidates[0]?.id;
     progress.current = { ...progress.current, [level]: { day, id } }; save(); return id;
   }
+  function random(currentId = null, rng = Math.random) {
+    const date = now();
+    const day = `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+    const pool = scenarios.filter(s => s.levels.includes(level));
+    const exclude = currentId || progress.current?.[level]?.id;
+    const candidates = pool.filter(s => pool.length === 1 || s.id !== exclude);
+    const index = Math.min(candidates.length - 1, Math.floor(rng() * candidates.length));
+    const id = candidates[Math.max(0, index)]?.id;
+    progress.current = { ...progress.current, [level]: { day, id } }; save(); return id;
+  }
   return {
     levels, get level() { return level; },
+    poolSize() { return scenarios.filter(s => s.levels.includes(level)).length; },
     setLevel(value) { if (levels.includes(value)) level = value; progress.level = level; save(); return choose(); },
     choose,
+    random,
     complete(id, replies) {
       if (replies < 1 || !scenarios.some(s => s.id === id)) return;
       const count = Math.max(0, Number(progress.records[id]?.count) || 0);
