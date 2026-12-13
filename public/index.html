@@ -8,8 +8,8 @@
   <title>Schwätz · Luxembourgish</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/style.css?v=29">
-  <script type="module" src="/app.js?v=29"></script>
+  <link rel="stylesheet" href="/style.css?v=30">
+  <script type="module" src="/app.js?v=30"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -99,12 +99,12 @@
     <p><a href="/travel.html">Download practice for travel</a> · Listen and study offline.</p>
     <label class="field-label" for="model-select">Conversation model</label><select id="model-select"></select>
     <p id="model-detail" class="dialog-intro" aria-live="polite">Connecting to OpenRouter…</p>
-    <label class="setting-row"><span>Hands-free conversation<small>Automatically listen again after your partner finishes speaking.</small></span><input id="hands-free" type="checkbox" checked></label>
+    <label class="setting-row"><span>Hands-free auto-listen<small>Automatically start listening right after your partner speaks (off = tap mic when ready).</small></span><input id="hands-free" type="checkbox"></label>
     <label class="setting-row"><span>Read replies aloud</span><input id="auto-speak" type="checkbox" checked></label>
     <label class="setting-row"><span>Slower voice</span><input id="slow-voice" type="checkbox"></label>
     <label class="setting-row"><span>Show English translations</span><input id="show-translations" type="checkbox"></label>
     <label class="setting-row"><span>Finish after a pause</span><input id="auto-stop" type="checkbox" checked></label>
-    <label class="setting-row" for="pause-duration"><span>Pause before sending</span><select id="pause-duration"><option value="1000">1.0 s · snappy</option><option value="1200" selected>1.2 s · natural</option><option value="2000">2.0 s · more time</option><option value="3000">3.0 s · longer pauses</option></select></label>
+    <label class="setting-row" for="pause-duration"><span>Pause before sending</span><select id="pause-duration"><option value="1000">1.0 s · snappy</option><option value="1200">1.2 s · quick</option><option value="2000" selected>2.0 s · natural</option><option value="3000">3.0 s · longer pauses</option></select></label>
     <label class="setting-row"><span>Check transcript before sending</span><input id="check-transcript" type="checkbox"></label>
     <details id="own-key-section" class="own-key">
       <summary>Personal OpenRouter API key (optional)</summary>

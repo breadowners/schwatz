@@ -59,15 +59,17 @@ try {
   const saved = JSON.parse(localStorage.getItem('schwatz-settings') || '{}');
   optionIds.forEach(id => {
     if (typeof saved[id] === 'boolean') {
-      // Upgrade older settings to hands-free conversation by default unless set in v2.
-      if (id === 'hands-free' && (saved.settingsVersion || 0) < 2) return;
+      // Reset older hands-free default to tap-to-speak unless explicitly chosen in v3+.
+      if (id === 'hands-free' && (saved.settingsVersion || 0) < 3) return;
       $(id).checked = saved[id];
     }
   });
   if (typeof saved.model === 'string') {
     savedModel = saved.model.replace(/^byok\/openrouter\//, '');
   }
-  if ([1000, 1200, 2000, 3000].includes(saved.pauseMs)) $('pause-duration').value = String(saved.pauseMs);
+  if ((saved.settingsVersion || 0) >= 3 && [1000, 1200, 2000, 3000].includes(saved.pauseMs)) {
+    $('pause-duration').value = String(saved.pauseMs);
+  }
 } catch { /* Storage may be unavailable; defaults still apply. */ }
 
 function saveSettings() {
@@ -76,8 +78,8 @@ function saveSettings() {
     localStorage.setItem('schwatz-settings', JSON.stringify({
       ...Object.fromEntries(optionIds.map(id => [id, $(id).checked])),
       model: savedModel,
-      pauseMs: Number($('pause-duration').value) || 1200,
-      settingsVersion: 2,
+      pauseMs: Number($('pause-duration').value) || 2000,
+      settingsVersion: 3,
     }));
   } catch {}
 }
@@ -828,7 +830,7 @@ function monitorSilence(stream, started) {
     const samples = new Float32Array(analyser.fftSize);
     let heardSpeech = false;
     let lastSound = started;
-    const pauseMs = Number($('pause-duration').value) || 1200;
+    const pauseMs = Number($('pause-duration').value) || 2000;
     function check() {
       if (!state.recording) return;
       analyser.getFloatTimeDomainData(samples);

@@ -6,10 +6,11 @@ import vm from 'node:vm';
 const source = fs.readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
 const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 
-test('hands-free conversation is enabled by default in HTML and v2 settings upgrade', () => {
-  assert.match(html, /id="hands-free" type="checkbox" checked/);
+test('tap-to-speak is default (hands-free opt-in) with natural 2s pause', () => {
+  assert.match(html, /id="hands-free" type="checkbox">/);
   assert.match(html, /id="auto-speak" type="checkbox" checked/);
   assert.match(html, /id="auto-stop" type="checkbox" checked/);
+  assert.match(html, /value="2000" selected/);
 });
 
 test('loadStatus populates OpenRouter models and respects server key and passcode state', async () => {
